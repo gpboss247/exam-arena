@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Sora:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "error": "#ba1a1a",
+          "surface-dim": "#d8dadf",
+          "secondary-container": "#d8dff9",
+          "secondary-fixed": "#dbe2fc",
+          "surface-container-highest": "#e0e2e7",
+          "on-primary-fixed": "#120068",
+          "inverse-on-surface": "#eff1f6",
+          "on-primary-container": "#f3efff",
+          "on-tertiary-fixed-variant": "#004591",
+          "tertiary": "#0053ac",
+          "on-error-container": "#93000a",
+          "on-tertiary-container": "#edf0ff",
+          "on-secondary-container": "#5b6278",
+          "surface-container-high": "#e6e8ed",
+          "on-tertiary": "#ffffff",
+          "surface-container-low": "#f1f4f9",
+          "tertiary-fixed": "#d7e2ff",
+          "tertiary-fixed-dim": "#acc7ff",
+          "surface": "#f7f9fe",
+          "surface-tint": "#5247d8",
+          "on-error": "#ffffff",
+          "surface-bright": "#f7f9fe",
+          "on-surface-variant": "#474554",
+          "on-surface": "#181c20",
+          "surface-container-lowest": "#ffffff",
+          "primary": "#493cce",
+          "outline-variant": "#c8c4d7",
+          "on-secondary-fixed": "#141b2e",
+          "secondary": "#575e74",
+          "primary-container": "#6258e8",
+          "on-primary-fixed-variant": "#3929c0",
+          "outline": "#777586",
+          "inverse-primary": "#c4c0ff",
+          "secondary-fixed-dim": "#bfc6e0",
+          "primary-fixed-dim": "#c4c0ff",
+          "on-secondary-fixed-variant": "#3f465b",
+          "tertiary-container": "#006ad9",
+          "primary-fixed": "#e3dfff",
+          "inverse-surface": "#2d3135",
+          "on-secondary": "#ffffff",
+          "surface-container": "#eceef3",
+          "background": "#f7f9fe",
+          "on-background": "#181c20",
+          "surface-variant": "#e0e2e7",
+          "on-tertiary-fixed": "#001a40",
+          "on-primary": "#ffffff",
+          "error-container": "#ffdad6"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-md": "1rem",
+          "space-xl": "2.5rem",
+          "space-lg": "1.5rem",
+          "gutter": "1.5rem",
+          "space-xs": "0.25rem",
+          "margin": "2rem",
+          "space-sm": "0.5rem"
+        },
+        "fontFamily": {
+          "label-lg": ["Inter"],
+          "headline-sm": ["Sora"],
+          "body-md": ["Inter"],
+          "headline-md": ["Sora"],
+          "display-lg": ["Sora"],
+          "headline-lg-mobile": ["Sora"],
+          "body-sm": ["Inter"],
+          "body-lg": ["Inter"],
+          "label-md": ["Inter"],
+          "label-sm": ["Inter"],
+          "headline-lg": ["Sora"],
+          "title-md": ["Sora"],
+          "display-lg-mobile": ["Sora"]
+        },
+        "fontSize": {
+          "label-lg": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+          "headline-sm": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "body-md": ["14px", {"lineHeight": "22px", "fontWeight": "400"}],
+          "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "display-lg": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+          "headline-lg-mobile": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600"}],
+          "body-sm": ["13px", {"lineHeight": "20px", "fontWeight": "400"}],
+          "body-lg": ["16px", {"lineHeight": "26px", "fontWeight": "400"}],
+          "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+          "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600"}],
+          "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600"}],
+          "title-md": ["18px", {"lineHeight": "26px", "fontWeight": "600"}],
+          "display-lg-mobile": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700"}]
+        }
+      }
+    }
+  }</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><header class="fixed top-0 w-full z-50 bg-surface-container-lowest/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-[1440px] mx-auto px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-on-primary shadow-sm"><span class="material-symbols-outlined text-[20px]">verified</span></div><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Exam Arena</span></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)] flex flex-col"><div class="flex flex-col w-full items-center justify-center py-space-xl px-space-md">
+<!-- Status Chip Indicator -->
+<div class="flex items-center gap-space-xs bg-surface-container-high px-space-md py-1.5 rounded-full mb-space-lg shadow-sm">
+<span class="material-symbols-outlined text-primary text-[18px]">verified_user</span>
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Public Assessment Certificate / Verified Result</span>
+</div>
+<!-- Main Centerpiece Shareable Card -->
+<div class="relative w-full max-w-[580px]">
+<!-- Ambient Halo Glow behind card -->
+<div class="absolute -inset-1.5 bg-gradient-to-tr from-primary to-tertiary-container rounded-[20px] blur-xl opacity-25 -z-10 pointer-events-none"></div>
+<div class="w-full bg-[#11182B] text-white rounded-2xl p-space-xl relative overflow-hidden shadow-[0_20px_50px_-10px_rgba(17,24,43,0.35)]">
+<!-- Subtle internal decorative circuit/grid graphic -->
+<div class="absolute top-0 right-0 w-64 h-64 bg-radial from-primary/15 to-transparent pointer-events-none"></div>
+<!-- Top Bar of Card -->
+<div class="flex items-center justify-between pb-space-lg mb-space-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-white shadow-sm">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-white tracking-tight">Exam Arena</span>
+</div>
+<div class="flex items-center gap-1.5 bg-[#35C6A5]/10 text-[#35C6A5] px-space-sm py-1 rounded-full">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider">Verified server score</span>
+</div>
+</div>
+<!-- Card Body Content -->
+<div class="flex flex-col items-center text-center">
+<!-- Assessment Title -->
+<span class="font-label-md text-label-md text-secondary-fixed-dim uppercase tracking-wider mb-space-xs">Official Assessment</span>
+<h1 class="font-headline-md text-headline-md text-white font-bold tracking-tight mb-space-md">Web Development Fundamentals</h1>
+<!-- Candidate Name -->
+<div class="flex items-center gap-space-xs bg-white/5 px-space-md py-1 rounded-full mb-space-xl">
+<span class="font-body-sm text-body-sm text-outline-variant">Candidate:</span>
+<span class="font-label-lg text-label-lg text-white font-semibold">Onaimor G.</span>
+<span class="material-symbols-outlined text-primary text-[16px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+<!-- Big Central Score Display -->
+<div class="my-space-md flex flex-col items-center justify-center">
+<div class="font-display-lg text-[72px] leading-[76px] font-bold text-white tabular-nums tracking-tight">
+            8<span class="text-outline-variant text-[48px] font-normal">/</span>10
+          </div>
+<span class="font-label-sm text-label-sm text-outline-variant uppercase tracking-widest mt-space-xs">Server-Calculated Score</span>
+</div>
+<!-- Inline SVG Performance Ring -->
+<div class="w-full max-w-[280px] my-space-md">
+<div class="w-full bg-white/10 h-2 rounded-full overflow-hidden flex">
+<div class="bg-primary-container h-full rounded-full transition-all duration-1000 ease-out" style="width: 80%"></div>
+</div>
+<div class="flex justify-between items-center mt-1.5 px-0.5">
+<span class="font-label-sm text-label-sm text-outline-variant">0 pts</span>
+<span class="font-label-sm text-label-sm text-white font-medium">80% Competency</span>
+<span class="font-label-sm text-label-sm text-outline-variant">10 pts</span>
+</div>
+</div>
+<!-- Timestamp Metadata -->
+<div class="flex items-center gap-space-xs text-outline-variant mt-space-md">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+<span class="font-body-sm text-body-sm text-outline-variant whitespace-nowrap">Completed on 26 November 2026</span>
+</div>
+</div>
+<!-- Watermark / Security Integrity Details -->
+<div class="mt-space-xl pt-space-md bg-white/[0.03] -mx-space-xl -mb-space-xl px-space-xl py-space-md flex flex-col sm:flex-row items-center justify-between gap-space-xs text-center sm:text-left">
+<div class="flex items-center gap-1.5 text-outline-variant">
+<span class="material-symbols-outlined text-[15px]">lock</span>
+<span class="font-label-sm text-label-sm font-mono tracking-tight">EA-2026-WDF-884</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline-variant whitespace-nowrap">Issued by Exam Arena Evaluation Engine</span>
+</div>
+</div>
+</div>
+<!-- Link-Sharing Actions & Verification Control -->
+<div class="w-full max-w-[580px] mt-space-lg flex flex-col gap-space-md">
+<!-- Verification URL Field & Copy Action -->
+<div class="bg-surface-container-lowest p-space-sm rounded-xl shadow-sm flex flex-col sm:flex-row items-center gap-space-xs">
+<div class="flex items-center gap-space-sm px-space-md w-full min-w-0">
+<span class="material-symbols-outlined text-outline text-[18px]">link</span>
+<input class="w-full bg-transparent font-body-sm text-body-sm text-on-surface truncate focus:outline-none select-all" id="shareLinkInput" readonly="" type="text" value="https://examarena.com/verify/share/884-ea-2026-wdf"/>
+</div>
+<button class="w-full sm:w-auto flex items-center justify-center gap-space-xs bg-primary-container text-on-primary px-space-lg py-2.5 rounded-lg font-label-lg text-label-lg whitespace-nowrap shadow-sm hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer" id="copyBtn" onclick="copyShareUrl()">
+<span class="material-symbols-outlined text-[18px]" id="copyIcon">content_copy</span>
+<span id="copyText">Copy Share Link</span>
+</button>
+</div>
+<!-- Secondary Public Discovery Action -->
+<div class="flex items-center justify-between bg-surface-container-low px-space-lg py-space-md rounded-xl">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Validating this certificate?</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Explore the standardized testing arena and skill tracks.</span>
+</div>
+<a class="flex items-center gap-space-xs bg-surface-container-lowest text-on-surface px-space-md py-2 rounded-lg font-label-lg text-label-lg whitespace-nowrap shadow-sm hover:bg-surface-container-high transition-colors" href="#">
+<span>Explore Exam Arena</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</div>
+<script>
+  function copyShareUrl() {
+    const input = document.getElementById('shareLinkInput');
+    const btn = document.getElementById('copyBtn');
+    const icon = document.getElementById('copyIcon');
+    const text = document.getElementById('copyText');
+    
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(input.value);
+    } else {
+      input.select();
+      document.execCommand('copy');
+    }
+    
+    icon.textContent = 'done';
+    text.textContent = 'Copied!';
+    btn.classList.remove('bg-primary-container');
+    btn.classList.add('bg-tertiary');
+    
+    setTimeout(() => {
+      icon.textContent = 'content_copy';
+      text.textContent = 'Copy Share Link';
+      btn.classList.remove('bg-tertiary');
+      btn.classList.add('bg-primary-container');
+    }, 2500);
+  }
+</script></main><footer class="w-full bg-surface-container-low py-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="max-w-[1440px] mx-auto px-margin flex items-center justify-center"><p class="font-body-sm text-body-sm text-on-surface-variant text-center">© 2026 Exam Arena. All rights reserved.</p></div></footer></body></html>

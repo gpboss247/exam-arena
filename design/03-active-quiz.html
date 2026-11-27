@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Sora:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"surface-bright":"#f7f9fe","on-error":"#ffffff","on-surface":"#181c20","surface-container-lowest":"#ffffff","on-primary":"#ffffff","on-tertiary":"#ffffff","surface-container":"#eceef3","surface-container-highest":"#e0e2e7","on-tertiary-fixed":"#001a40","surface-tint":"#5247d8","on-secondary-container":"#5b6278","primary-fixed-dim":"#c4c0ff","surface":"#f7f9fe","on-secondary-fixed":"#141b2e","on-primary-fixed-variant":"#3929c0","tertiary-container":"#006ad9","tertiary-fixed":"#d7e2ff","error":"#ba1a1a","on-primary-container":"#f3efff","surface-variant":"#e0e2e7","secondary-fixed":"#dbe2fc","on-primary-fixed":"#120068","on-tertiary-fixed-variant":"#004591","on-secondary":"#ffffff","tertiary-fixed-dim":"#acc7ff","inverse-surface":"#2d3135","surface-container-low":"#f1f4f9","on-tertiary-container":"#edf0ff","on-surface-variant":"#474554","primary-fixed":"#e3dfff","on-background":"#181c20","error-container":"#ffdad6","outline-variant":"#c8c4d7","secondary":"#575e74","on-secondary-fixed-variant":"#3f465b","tertiary":"#0053ac","outline":"#777586","primary":"#493cce","inverse-on-surface":"#eff1f6","secondary-fixed-dim":"#bfc6e0","primary-container":"#6258e8","secondary-container":"#d8dff9","surface-container-high":"#e6e8ed","inverse-primary":"#c4c0ff","on-error-container":"#93000a","background":"#f7f9fe","surface-dim":"#d8dadf"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-sm":"0.5rem","gutter":"1.5rem","space-xl":"2.5rem","space-md":"1rem","margin":"2rem","space-lg":"1.5rem","space-xs":"0.25rem"},"fontFamily":{"label-sm":["Inter"],"label-md":["Inter"],"label-lg":["Inter"],"display-lg-mobile":["Sora"],"display-lg":["Sora"],"headline-lg":["Sora"],"headline-md":["Sora"],"title-md":["Sora"],"headline-sm":["Sora"],"headline-lg-mobile":["Sora"],"body-lg":["Inter"],"body-sm":["Inter"],"body-md":["Inter"]},"fontSize":{"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.04em","fontWeight":"600"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"500"}],"label-lg":["14px",{"lineHeight":"20px","fontWeight":"600"}],"display-lg-mobile":["28px",{"lineHeight":"36px","letterSpacing":"-0.02em","fontWeight":"700"}],"display-lg":["40px",{"lineHeight":"48px","letterSpacing":"-0.02em","fontWeight":"700"}],"headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.015em","fontWeight":"600"}],"headline-md":["24px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"600"}],"title-md":["18px",{"lineHeight":"26px","fontWeight":"600"}],"headline-sm":["20px",{"lineHeight":"28px","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-lg-mobile":["24px",{"lineHeight":"32px","letterSpacing":"-0.015em","fontWeight":"600"}],"body-lg":["16px",{"lineHeight":"26px","fontWeight":"400"}],"body-sm":["13px",{"lineHeight":"20px","fontWeight":"400"}],"body-md":["14px",{"lineHeight":"22px","fontWeight":"400"}]}}}};</script></head><body class="bg-surface font-body-md text-on-surface"><header class="fixed top-0 w-full z-50 bg-inverse-surface text-inverse-on-surface shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-[1440px] mx-auto px-margin flex items-center justify-between gap-gutter"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-on-primary-container text-[20px]">timer</span></div><span class="font-headline-sm text-headline-sm text-inverse-on-surface tracking-tight">Exam Arena</span></div><div class="hidden md:flex items-center"><span class="font-title-md text-title-md text-inverse-on-surface/90 font-medium truncate max-w-md">Web Development Fundamentals</span></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-md py-space-xs rounded-full bg-secondary-container text-on-secondary-container"><span class="material-symbols-outlined text-[16px]">alarm</span><span class="font-label-lg text-label-lg tabular-nums">12:41</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-64px)] flex flex-col justify-between"><div><div class="flex flex-col w-full">
+<!-- Exam Canvas wrapper in Midnight Navy -->
+<section class="w-full bg-[#11182B] text-white min-h-[calc(100vh-64px)] py-space-xl px-space-md sm:px-margin">
+<div class="max-w-[1020px] mx-auto flex flex-col gap-space-lg">
+<!-- Exam Meta & Timer Utility Strip -->
+<div class="w-full flex flex-col md:flex-row md:items-center justify-between gap-space-md bg-[#162038] p-space-md rounded-xl shadow-sm">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-2.5 h-2.5 rounded-full bg-[#3D8BFF] animate-pulse shrink-0"></div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-[#8E9BB5] uppercase tracking-wider">Assessment in Session</span>
+<span class="font-title-md text-title-md text-white font-semibold truncate">Web Development Fundamentals • Form 04</span>
+</div>
+</div>
+<!-- Timer Strip & State Showcase -->
+<div class="flex items-center flex-wrap gap-space-sm">
+<!-- Active Timer Pill (Warm Amber) -->
+<div class="flex items-center gap-space-xs px-space-md py-space-xs rounded-full bg-[#F5B544]/15 border border-[#F5B544]/40 text-[#F5B544] transition-colors duration-300" id="primary-timer">
+<span class="material-symbols-outlined text-[18px]">alarm</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wide opacity-80">Remaining:</span>
+<span class="font-label-lg text-label-lg font-bold tabular-nums tracking-normal" id="timer-display">12:41</span>
+</div>
+<!-- Under-60-Seconds Timer State Demo Showcase -->
+<div class="flex items-center gap-space-xs px-space-md py-space-xs rounded-full bg-[#E45D69]/15 border border-[#E45D69]/50 text-[#E45D69]">
+<span class="material-symbols-outlined text-[18px]">warning</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wide opacity-85">Under 60s Alert State:</span>
+<span class="font-label-lg text-label-lg font-bold tabular-nums tracking-normal">00:48</span>
+</div>
+<!-- Quick interactive preview toggle for evaluators -->
+<button class="text-xs text-[#8E9BB5] hover:text-white px-space-xs py-1 rounded bg-white/5 hover:bg-white/10 transition-colors ml-1 whitespace-nowrap" id="toggle-urgency-btn" type="button">
+            Simulate &lt;60s
+          </button>
+</div>
+</div>
+<!-- Question Progress Header -->
+<div class="flex flex-col gap-space-sm bg-[#162038] p-space-md rounded-xl shadow-sm">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
+<div class="flex items-baseline gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-white font-semibold">Question 4 of 10</span>
+<span class="font-label-md text-label-md text-[#8E9BB5]">• Single Choice</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-[#8E9BB5]">Overall Completion:</span>
+<span class="font-label-lg text-label-lg text-[#3D8BFF] font-semibold">40%</span>
+</div>
+</div>
+<!-- 40% Continuous Progress Bar (Electric Blue) -->
+<div class="w-full h-1.5 bg-[#202C48] rounded-full overflow-hidden">
+<div class="h-full bg-[#3D8BFF] rounded-full transition-all duration-500 ease-out" style="width: 40%"></div>
+</div>
+<!-- 10 Numbered Question Indicator Grid -->
+<div class="pt-space-xs flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
+<!-- Question 1: Answered -->
+<button class="w-8 h-8 rounded-lg bg-[#6258E8] text-white font-label-md text-label-md flex items-center justify-center font-semibold hover:brightness-110 transition-all shadow-sm" title="Question 1 - Answered" type="button">
+              1
+            </button>
+<!-- Question 2: Answered -->
+<button class="w-8 h-8 rounded-lg bg-[#6258E8] text-white font-label-md text-label-md flex items-center justify-center font-semibold hover:brightness-110 transition-all shadow-sm" title="Question 2 - Answered" type="button">
+              2
+            </button>
+<!-- Question 3: Answered -->
+<button class="w-8 h-8 rounded-lg bg-[#6258E8] text-white font-label-md text-label-md flex items-center justify-center font-semibold hover:brightness-110 transition-all shadow-sm" title="Question 3 - Answered" type="button">
+              3
+            </button>
+<!-- Question 4: Current Active Question -->
+<button class="w-8 h-8 rounded-lg bg-[#11182B] text-white border-2 border-[#6258E8] font-label-md text-label-md flex items-center justify-center font-bold ring-2 ring-[#6258E8]/40 shadow-sm" title="Question 4 - Current" type="button">
+              4
+            </button>
+<!-- Question 5: Unanswered -->
+<button class="w-8 h-8 rounded-lg bg-[#1C2740] border border-[#2B3A5E] text-[#8E9BB5] font-label-md text-label-md flex items-center justify-center font-medium hover:border-[#4B5E87] transition-all" title="Question 5 - Unanswered" type="button">
+              5
+            </button>
+<!-- Question 6: Unanswered -->
+<button class="w-8 h-8 rounded-lg bg-[#1C2740] border border-[#2B3A5E] text-[#8E9BB5] font-label-md text-label-md flex items-center justify-center font-medium hover:border-[#4B5E87] transition-all" title="Question 6 - Unanswered" type="button">
+              6
+            </button>
+<!-- Question 7: Unanswered -->
+<button class="w-8 h-8 rounded-lg bg-[#1C2740] border border-[#2B3A5E] text-[#8E9BB5] font-label-md text-label-md flex items-center justify-center font-medium hover:border-[#4B5E87] transition-all" title="Question 7 - Unanswered" type="button">
+              7
+            </button>
+<!-- Question 8: Unanswered -->
+<button class="w-8 h-8 rounded-lg bg-[#1C2740] border border-[#2B3A5E] text-[#8E9BB5] font-label-md text-label-md flex items-center justify-center font-medium hover:border-[#4B5E87] transition-all" title="Question 8 - Unanswered" type="button">
+              8
+            </button>
+<!-- Question 9: Unanswered -->
+<button class="w-8 h-8 rounded-lg bg-[#1C2740] border border-[#2B3A5E] text-[#8E9BB5] font-label-md text-label-md flex items-center justify-center font-medium hover:border-[#4B5E87] transition-all" title="Question 9 - Unanswered" type="button">
+              9
+            </button>
+<!-- Question 10: Unanswered -->
+<button class="w-8 h-8 rounded-lg bg-[#1C2740] border border-[#2B3A5E] text-[#8E9BB5] font-label-md text-label-md flex items-center justify-center font-medium hover:border-[#4B5E87] transition-all" title="Question 10 - Unanswered" type="button">
+              10
+            </button>
+</div>
+<!-- Legend -->
+<div class="hidden lg:flex items-center gap-space-md text-[#8E9BB5] font-label-sm text-label-sm">
+<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#6258E8]"></span> Answered</span>
+<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#11182B] border border-[#6258E8]"></span> Current</span>
+<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#1C2740] border border-[#2B3A5E]"></span> Unanswered</span>
+</div>
+</div>
+</div>
+<!-- Pure White Elevated Question Card -->
+<div class="w-full bg-[#FFFFFF] text-[#181C20] rounded-2xl p-6 sm:p-8 shadow-[0_8px_30px_rgba(0,0,0,0.28)] flex flex-col gap-space-lg">
+<!-- Question Stem Area -->
+<div class="flex flex-col gap-space-xs pb-space-sm border-b border-[#E0E2E7]">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-[#6258E8]">HTML5 Standards &amp; Architecture</span>
+<span class="font-label-sm text-label-sm text-[#777586] flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">bookmark_border</span>
+              Mark for Review
+            </span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-[#181C20] font-semibold leading-relaxed">
+            Which HTML5 semantic element should be used to encapsulate self-contained content that could be distributed independently, such as a syndicated blog post or news article?
+          </h2>
+</div>
+<!-- 4 Comfortable Answer Option Rows -->
+<fieldset aria-label="Question 4 Answer Choices" class="flex flex-col gap-space-md" role="radiogroup">
+<!-- Option A (Unselected) -->
+<label class="group relative flex items-center justify-between p-space-md rounded-xl bg-[#F7F9FE] border border-[#E0E2E7] hover:border-[#C8C4D7] hover:bg-[#F1F4F9] transition-all cursor-pointer">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-6 h-6 rounded-full border-2 border-[#777586] group-hover:border-[#493CCE] flex items-center justify-center shrink-0 transition-colors">
+<div class="w-2.5 h-2.5 rounded-full bg-transparent"></div>
+</div>
+<div class="flex items-baseline gap-space-xs min-w-0">
+<span class="font-label-lg text-label-lg font-bold text-[#474554]">A.</span>
+<span class="font-body-md text-body-md text-[#181C20] font-medium leading-normal">
+<code class="text-[#493CCE] font-semibold bg-white px-1.5 py-0.5 rounded">&lt;section&gt;</code> defines thematic grouping of content.
+                </span>
+</div>
+</div>
+<input class="sr-only" name="exam_q4" type="radio" value="A"/>
+</label>
+<!-- Option B (Selected - Royal Indigo Accent) -->
+<label class="relative flex items-center justify-between p-space-md rounded-xl bg-[#F3EFFF] border-2 border-[#6258E8] shadow-sm transition-all cursor-pointer">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-6 h-6 rounded-full border-2 border-[#6258E8] flex items-center justify-center shrink-0 bg-[#6258E8]">
+<div class="w-2.5 h-2.5 rounded-full bg-white"></div>
+</div>
+<div class="flex items-baseline gap-space-xs min-w-0">
+<span class="font-label-lg text-label-lg font-bold text-[#6258E8]">B.</span>
+<span class="font-body-md text-body-md text-[#181C20] font-semibold leading-normal">
+<code class="text-[#6258E8] font-bold bg-white px-1.5 py-0.5 rounded">&lt;article&gt;</code> represents a complete, self-contained composition.
+                </span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-[#6258E8] shrink-0 ml-2 hidden sm:inline-block">Selected</span>
+<input checked="" class="sr-only" name="exam_q4" type="radio" value="B"/>
+</label>
+<!-- Option C (Unselected) -->
+<label class="group relative flex items-center justify-between p-space-md rounded-xl bg-[#F7F9FE] border border-[#E0E2E7] hover:border-[#C8C4D7] hover:bg-[#F1F4F9] transition-all cursor-pointer">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-6 h-6 rounded-full border-2 border-[#777586] group-hover:border-[#493CCE] flex items-center justify-center shrink-0 transition-colors">
+<div class="w-2.5 h-2.5 rounded-full bg-transparent"></div>
+</div>
+<div class="flex items-baseline gap-space-xs min-w-0">
+<span class="font-label-lg text-label-lg font-bold text-[#474554]">C.</span>
+<span class="font-body-md text-body-md text-[#181C20] font-medium leading-normal">
+<code class="text-[#493CCE] font-semibold bg-white px-1.5 py-0.5 rounded">&lt;aside&gt;</code> identifies indirectly related content.
+                </span>
+</div>
+</div>
+<input class="sr-only" name="exam_q4" type="radio" value="C"/>
+</label>
+<!-- Option D (Unselected) -->
+<label class="group relative flex items-center justify-between p-space-md rounded-xl bg-[#F7F9FE] border border-[#E0E2E7] hover:border-[#C8C4D7] hover:bg-[#F1F4F9] transition-all cursor-pointer">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-6 h-6 rounded-full border-2 border-[#777586] group-hover:border-[#493CCE] flex items-center justify-center shrink-0 transition-colors">
+<div class="w-2.5 h-2.5 rounded-full bg-transparent"></div>
+</div>
+<div class="flex items-baseline gap-space-xs min-w-0">
+<span class="font-label-lg text-label-lg font-bold text-[#474554]">D.</span>
+<span class="font-body-md text-body-md text-[#181C20] font-medium leading-normal">
+<code class="text-[#493CCE] font-semibold bg-white px-1.5 py-0.5 rounded">&lt;main&gt;</code> designates the dominant content of the document body.
+                </span>
+</div>
+</div>
+<input class="sr-only" name="exam_q4" type="radio" value="D"/>
+</label>
+</fieldset>
+<!-- Card Internal Helper Note -->
+<div class="flex items-center gap-space-xs text-[#777586] font-body-sm text-body-sm pt-space-xs">
+<span class="material-symbols-outlined text-[16px]">info</span>
+<span>Selections are continuously auto-saved. Responses remain confidential until final submission.</span>
+</div>
+</div>
+<!-- Bottom Action Controls Bar -->
+<div class="w-full flex items-center justify-between flex-wrap gap-space-md pt-space-xs">
+<!-- Left: Previous -->
+<button class="inline-flex items-center justify-center gap-space-xs px-space-lg py-3 rounded-lg bg-transparent border border-[#2B3A5E] text-[#BFC6E0] hover:text-white hover:border-[#8E9BB5] hover:bg-white/5 transition-all font-label-lg text-label-lg whitespace-nowrap shadow-sm" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+<span>Previous</span>
+</button>
+<!-- Right: Submit Quiz & Next Button Group -->
+<div class="flex items-center gap-space-md">
+<!-- Submit Quiz Outline Button -->
+<button class="inline-flex items-center justify-center gap-space-xs px-space-lg py-3 rounded-lg bg-transparent border border-[#3D8BFF]/40 text-[#acc7ff] hover:bg-[#3D8BFF]/10 hover:border-[#3D8BFF] transition-all font-label-lg text-label-lg whitespace-nowrap" type="button">
+<span class="material-symbols-outlined text-[18px]">fact_check</span>
+<span>Submit Quiz</span>
+</button>
+<!-- Primary Next Button (Royal Indigo) -->
+<button class="inline-flex items-center justify-center gap-space-xs px-space-xl py-3 rounded-lg bg-[#6258E8] hover:bg-[#5247D8] text-white transition-all font-label-lg text-label-lg font-semibold shadow-md whitespace-nowrap active:scale-[0.98]" type="button">
+<span>Next</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Micro-interaction controller for Timer simulation -->
+<script>
+    (function() {
+      const toggleBtn = document.getElementById('toggle-urgency-btn');
+      const timerPill = document.getElementById('primary-timer');
+      const timerDisplay = document.getElementById('timer-display');
+      let isUrgent = false;
+
+      if (toggleBtn && timerPill && timerDisplay) {
+        toggleBtn.addEventListener('click', function() {
+          isUrgent = !isUrgent;
+          if (isUrgent) {
+            timerPill.classList.remove('bg-[#F5B544]/15', 'border-[#F5B544]/40', 'text-[#F5B544]');
+            timerPill.classList.add('bg-[#E45D69]/15', 'border-[#E45D69]/50', 'text-[#E45D69]');
+            timerDisplay.textContent = '00:48';
+            toggleBtn.textContent = 'Reset to 12:41';
+          } else {
+            timerPill.classList.remove('bg-[#E45D69]/15', 'border-[#E45D69]/50', 'text-[#E45D69]');
+            timerPill.classList.add('bg-[#F5B544]/15', 'border-[#F5B544]/40', 'text-[#F5B544]');
+            timerDisplay.textContent = '12:41';
+            toggleBtn.textContent = 'Simulate <60s';
+          }
+        });
+      }
+    })();
+  </script>
+</div></div><footer class="w-full bg-surface-container-low py-space-md"><div class="max-w-[1440px] mx-auto px-margin text-center font-body-sm text-body-sm text-on-surface-variant">© 2026 Exam Arena. All rights reserved.</div></footer></main></body></html>

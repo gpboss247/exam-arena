@@ -1,0 +1,11 @@
+# Exam Arena: Cline rules (apply to every task)
+
+1. At the start of every task, read PROJECT_BRIEF.md and SPEC.md. Read design/DESIGN.md and the design files named in the prompt.
+2. Do ONLY the phase named in the prompt. Do not start the next phase. When finished, report what you changed, what you ran and what you verified, then stop.
+3. Keep it simple. Add no libraries beyond those approved in SPEC.md, and no features, pages or abstractions the spec does not ask for. If you think something extra is needed, ask first.
+4. Never read, print or edit .env files. Use .env.example for variable names.
+5. Never modify or delete anything inside design/ or PROJECT_BRIEF.md.
+6. Never send correct-answer data to the browser before a quiz closes. Scores, deadlines and the one-attempt rule are enforced on the server and in the database, never trusted from the client.
+7. If the brief, the spec and the design disagree, or something is unclear, stop and ask me.
+8. Ask before any destructive command (deleting files, resetting the database, force-pushing).
+9. Design mockups are references only: do not copy Stitch CDN scripts or temporary image URLs.
