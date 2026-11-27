@@ -8,4 +8,6 @@
 6. Never send correct-answer data to the browser before a quiz closes. Scores, deadlines and the one-attempt rule are enforced on the server and in the database, never trusted from the client.
 7. If the brief, the spec and the design disagree, or something is unclear, stop and ask me.
 8. Ask before any destructive command (deleting files, resetting the database, force-pushing).
-9. Design mockups are references only: do not copy Stitch CDN scripts or temporary image URLs.
+9. Design mockups are references only: do not copy Stitch CDN scripts or temporary image URLs. 
+10. I am on Windows with PowerShell. Use PowerShell syntax and quote paths.
+11. If a command's output cannot be captured, ask me to run it and paste the output. Do not guess and do not retry in a loop.
