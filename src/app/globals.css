@@ -1,0 +1,185 @@
+@import "tailwindcss";
+
+/*
+ * Exam Arena design tokens (Tailwind CSS v4).
+ * Ported from design/DESIGN.md (colors, typography, radii, spacing) plus the
+ * Tailwind config inside the Stitch HTML mockups, so mockup class names such as
+ * bg-primary-container, text-on-surface, font-label-md, rounded-xl, gap-gutter
+ * and p-space-xl keep working unchanged.
+ */
+@theme {
+  /* ---- Colors: DESIGN.md YAML colour map ---- */
+  --color-surface: #f7f9fe;
+  --color-surface-dim: #d8dadf;
+  --color-surface-bright: #f7f9fe;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f1f4f9;
+  --color-surface-container: #eceef3;
+  --color-surface-container-high: #e6e8ed;
+  --color-surface-container-highest: #e0e2e7;
+  --color-on-surface: #181c20;
+  --color-on-surface-variant: #474554;
+  --color-inverse-surface: #2d3135;
+  --color-inverse-on-surface: #eff1f6;
+  --color-outline: #777586;
+  --color-outline-variant: #c8c4d7;
+  --color-surface-tint: #5247d8;
+  --color-surface-variant: #e0e2e7;
+  --color-background: #f7f9fe;
+  --color-on-background: #181c20;
+
+  --color-primary: #493cce;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #6258e8;
+  --color-on-primary-container: #f3efff;
+  --color-inverse-primary: #c4c0ff;
+  --color-primary-fixed: #e3dfff;
+  --color-primary-fixed-dim: #c4c0ff;
+  --color-on-primary-fixed: #120068;
+  --color-on-primary-fixed-variant: #3929c0;
+
+  --color-secondary: #575e74;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #d8dff9;
+  --color-on-secondary-container: #5b6278;
+  --color-secondary-fixed: #dbe2fc;
+  --color-secondary-fixed-dim: #bfc6e0;
+  --color-on-secondary-fixed: #141b2e;
+  --color-on-secondary-fixed-variant: #3f465b;
+
+  --color-tertiary: #0053ac;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #006ad9;
+  --color-on-tertiary-container: #edf0ff;
+  --color-tertiary-fixed: #d7e2ff;
+  --color-tertiary-fixed-dim: #acc7ff;
+  --color-on-tertiary-fixed: #001a40;
+  --color-on-tertiary-fixed-variant: #004591;
+
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+
+  /* ---- Colors: extra brand and status tokens (SPEC.md section 8) ---- */
+  --color-navy: #11182b;
+  --color-deep-navy: #192440;
+  --color-info: #3d8bff;
+  --color-warning: #f5b544;
+  --color-success: #35c6a5;
+  --color-danger: #e45d69;
+  --color-slate: #778198;
+  --color-charcoal: #20283a;
+
+  /* ---- Typography families ----
+     "inline" keeps these as var() references instead of inlining a copy of the
+     value, so they resolve to the variables next/font puts on <html>. */
+  --font-sora: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+  --font-inter: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Typography scale: each font-* utility carries family, size, weight, leading and
+   tracking. Kept in a second, inline block so the families above stay intact. */
+@theme inline {
+
+  /* ---- Typography scale: font-* utilities carry family, size, weight, leading ---- */
+  --text-display-lg: 40px;
+  --text-display-lg--line-height: 48px;
+  --text-display-lg--letter-spacing: -0.02em;
+  --text-display-lg--font-weight: 700;
+  --text-display-lg--font-family: var(--font-sora);
+
+  --text-display-lg-mobile: 28px;
+  --text-display-lg-mobile--line-height: 36px;
+  --text-display-lg-mobile--letter-spacing: -0.02em;
+  --text-display-lg-mobile--font-weight: 700;
+  --text-display-lg-mobile--font-family: var(--font-sora);
+
+  --text-headline-lg: 32px;
+  --text-headline-lg--line-height: 40px;
+  --text-headline-lg--letter-spacing: -0.015em;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-lg--font-family: var(--font-sora);
+
+  --text-headline-lg-mobile: 24px;
+  --text-headline-lg-mobile--line-height: 32px;
+  --text-headline-lg-mobile--letter-spacing: -0.015em;
+  --text-headline-lg-mobile--font-weight: 600;
+  --text-headline-lg-mobile--font-family: var(--font-sora);
+
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 32px;
+  --text-headline-md--letter-spacing: -0.01em;
+  --text-headline-md--font-weight: 600;
+  --text-headline-md--font-family: var(--font-sora);
+
+  --text-headline-sm: 20px;
+  --text-headline-sm--line-height: 28px;
+  --text-headline-sm--letter-spacing: -0.01em;
+  --text-headline-sm--font-weight: 600;
+  --text-headline-sm--font-family: var(--font-sora);
+
+  --text-title-md: 18px;
+  --text-title-md--line-height: 26px;
+  --text-title-md--font-weight: 600;
+  --text-title-md--font-family: var(--font-sora);
+
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 26px;
+  --text-body-lg--font-weight: 400;
+  --text-body-lg--font-family: var(--font-inter);
+
+  --text-body-md: 14px;
+  --text-body-md--line-height: 22px;
+  --text-body-md--font-weight: 400;
+  --text-body-md--font-family: var(--font-inter);
+
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+  --text-body-sm--font-weight: 400;
+  --text-body-sm--font-family: var(--font-inter);
+
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 600;
+  --text-label-lg--font-family: var(--font-inter);
+
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.02em;
+  --text-label-md--font-weight: 500;
+  --text-label-md--font-family: var(--font-inter);
+
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.04em;
+  --text-label-sm--font-weight: 600;
+  --text-label-sm--font-family: var(--font-inter);
+
+  /* ---- Radii ---- */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  /* DESIGN.md sets the default radius to 0.5rem. Components always use an
+     explicit rounded-* class, so no bare `rounded` override is defined here. */
+
+  /* ---- Spacing ---- */
+  --spacing-gutter: 1.5rem;
+  --spacing-margin: 2rem;
+  --spacing-space-xs: 0.25rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2.5rem;
+}
+
+/* Page canvas and base copy: cool off-white from DESIGN.md, Inter body text. */
+body {
+  background-color: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 22px;
+}
