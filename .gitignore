@@ -41,4 +41,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# generated prisma client (regenerate with `npm.cmd run db:generate`)
+/src/generated/prisma/
+
 *.log

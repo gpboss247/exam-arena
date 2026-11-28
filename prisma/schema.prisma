@@ -1,0 +1,107 @@
+// Exam Arena database schema (Prisma ORM 7).
+// Prisma manages the "public" schema only. Supabase-managed schemas
+// (auth, storage, ...) are never introspected or modified.
+//
+// Every DateTime column is stored as timestamptz(3) so all deadline and
+// quiz-closing decisions can be made with the database clock (now()).
+//
+// Client imports: `import { PrismaClient } from "../generated/prisma/client"`
+// from src/server, or "../src/generated/prisma/client" from prisma/ and scripts/.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  fullName     String
+  displayName  String
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  sessions     Session[]
+  attempts     Attempt[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model Quiz {
+  id               String     @id @default(cuid())
+  slug             String     @unique
+  title            String
+  description      String
+  category         String
+  timeLimitSeconds Int
+  closesAt         DateTime   @db.Timestamptz(3)
+  questions        Question[]
+  attempts         Attempt[]
+}
+
+model Question {
+  id       String          @id @default(cuid())
+  quizId   String
+  position Int
+  text     String
+  quiz     Quiz            @relation(fields: [quizId], references: [id])
+  options  Option[]
+  answers  AttemptAnswer[]
+
+  @@index([quizId])
+}
+
+model Option {
+  id         String          @id @default(cuid())
+  questionId String
+  position   Int
+  text       String
+  isCorrect  Boolean         @default(false)
+  question   Question        @relation(fields: [questionId], references: [id])
+  answers    AttemptAnswer[]
+
+  @@index([questionId])
+}
+
+model Attempt {
+  id         String          @id @default(cuid())
+  userId     String
+  quizId     String
+  // Database default: startedAt must come from the database clock, never the app server.
+  startedAt  DateTime        @default(now()) @db.Timestamptz(3)
+  deadlineAt DateTime        @db.Timestamptz(3)
+  submittedAt DateTime?      @db.Timestamptz(3)
+  score      Int?
+  // Null until the attempt is accepted; then a random unguessable share token.
+  shareToken String?         @unique
+  user       User            @relation(fields: [userId], references: [id])
+  quiz       Quiz            @relation(fields: [quizId], references: [id])
+  answers    AttemptAnswer[]
+
+  @@unique([userId, quizId])
+  @@index([quizId])
+}
+
+model AttemptAnswer {
+  attemptId  String
+  questionId String
+  optionId   String
+  attempt    Attempt  @relation(fields: [attemptId], references: [id])
+  question   Question @relation(fields: [questionId], references: [id])
+  option     Option   @relation(fields: [optionId], references: [id])
+
+  @@id([attemptId, questionId])
+  @@index([questionId])
+  @@index([optionId])
+}

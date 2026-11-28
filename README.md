@@ -3,30 +3,94 @@
 A timed-quiz practice platform. Students open a quiz, answer 10 questions against
 a visible timer, submit once, and share their score through a public link.
 
-This is Phase 1: project scaffold, design foundation and the static Quiz Lobby.
-Database, authentication and quiz logic come in later phases.
+This repository currently covers the project scaffold, the design foundation, the
+static Quiz Lobby, and the database layer (Prisma schema, migrations, seed data).
+Authentication and quiz logic come in later phases.
+
+## Database architecture
+
+Two separate Supabase-hosted PostgreSQL projects are used:
+
+- **Development database** (`exam-arena`): migrated and seeded; used by the app
+  during development.
+- **Test database** (`exam-arena-test`): migrated but **not seeded**, so the test
+  suite starts from empty application tables.
+
+Prisma manages the `public` schema only. PostgreSQL `timestamptz(3)` is used for
+every timestamp so all deadline and quiz-closing decisions use the database clock.
+
+### Environment variables
+
+| Variable | Purpose |
+|----------|---------|
+| `DATABASE_URL` | Development database (Session Pooler) |
+| `DATABASE_URL_TEST` | Test database (Session Pooler), must differ from `DATABASE_URL` |
+
+Copy `.env.example` to `.env` and fill in both values. Never commit `.env`.
 
 ## Stack
 
 - Next.js (App Router, TypeScript, `src/` directory)
 - Tailwind CSS v4 (design tokens live in `src/app/globals.css`)
 - Sora (headings) and Inter (body) loaded with `next/font`
+- Prisma ORM 7.10.1 with the `@prisma/adapter-pg` driver adapter
+- Supabase PostgreSQL (development and test projects)
+
+### TLS
+
+`src/server/pg-options.ts` embeds Supabase's public root CA and verifies the
+pooler certificate and hostname (`rejectUnauthorized: true`). If Supabase rotates
+its certificate, replace the embedded constant with the CA downloaded from the
+Supabase dashboard (Database settings → SSL configuration).
 
 ## Getting started
 
 ```powershell
-npm install
+npm.cmd install
 Copy-Item .env.example .env   # fill in DATABASE_URL and DATABASE_URL_TEST
-npm run dev
+npm.cmd run db:migrate        # first time only: applies migrations
+npm.cmd run db:seed           # first time only: loads demo data
+npm.cmd run dev
 ```
 
 Open http://localhost:3000.
 
 | Command | What it does |
 |---------|--------------|
-| `npm run dev` | Start the dev server |
-| `npm run build` | Production build (also type-checks) |
-| `npm run lint` | ESLint |
+| `npm.cmd run dev` | Start the dev server |
+| `npm.cmd run build` | Production build (also type-checks) |
+| `npm.cmd run lint` | ESLint |
+| `npm.cmd run db:generate` | Generate Prisma Client |
+| `npm.cmd run db:migrate` | Apply migrations to the development database |
+| `npm.cmd run db:migrate:test` | Apply migrations to the test database (no seed) |
+| `npm.cmd run db:seed` | Seed the development database (safe to re-run) |
+| `npm.cmd run db:check` | Verify seeded counts and question integrity |
+
+Prisma Client is generated automatically by the `postinstall` script. Every Prisma
+command needs `--config prisma7.config.ts` (or `prisma7.test.config.ts` for the test
+database); the npm scripts above already include it.
+
+## Demo accounts
+
+The seed creates 15 demo users. Sign in with any of these emails:
+
+- `onaimor.gift@examarena.test`
+- `amara.okoye@examarena.test`
+- `daniel.mensah@examarena.test`
+- `priya.raghavan@examarena.test`
+- `lucas.ferreira@examarena.test`
+- `mei.chen@examarena.test`
+- `tomas.novak@examarena.test`
+- `zainab.bello@examarena.test`
+- `elliot.whitfield@examarena.test`
+- `sofia.marchetti@examarena.test`
+- `kofi.asante@examarena.test`
+- `hannah.lindqvist@examarena.test`
+- `rahul.iyer@examarena.test`
+- `camila.duarte@examarena.test`
+- `noah.brennan@examarena.test`
+
+Shared demo password: `ArenaDemo2026!`
 
 ## Design tokens
 
@@ -51,5 +115,3 @@ Extra tokens from `SPEC.md` section 8: `navy`, `deep-navy`, `info`, `warning`,
 - `PROJECT_BRIEF.md`: requirements and the core journey
 - `SPEC.md`: technical decisions and the page map
 - `design/`: mockups and the design system
-
-Demo accounts and test instructions are added in the database and testing phases.
