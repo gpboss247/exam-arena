@@ -92,6 +92,12 @@ The seed creates 15 demo users. Sign in with any of these emails:
 
 Shared demo password: `ArenaDemo2026!`
 
+## Known limitations
+
+- No rate limiting or lockout on sign-in or sign-up.
+- No email verification.
+- No password reset.
+
 ## Design tokens
 
 `src/app/globals.css` ports the colours, typography, radii and spacing from

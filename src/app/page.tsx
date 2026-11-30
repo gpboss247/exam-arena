@@ -2,6 +2,7 @@ import Badge from "@/components/Badge";
 import { ButtonLink } from "@/components/Button";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
+import { getCurrentUser } from "@/server/auth/session-cookie";
 import {
   IconArrowRight,
   IconClock,
@@ -58,10 +59,14 @@ const guarantees = [
   },
 ];
 
-export default function Home() {
+// The header renders the signed-in user, so this route must not be prerendered.
+export const instant = false;
+
+export default async function Home() {
+  const user = await getCurrentUser();
   return (
     <>
-      <Header />
+      <Header user={user ? { displayName: user.displayName } : null} />
       <main className="w-full bg-surface pt-16">
         <div className="mx-auto max-w-[1440px] px-space-md py-space-lg sm:px-margin">
           <div className="flex w-full flex-col">

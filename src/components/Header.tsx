@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import Logo from "@/components/Logo";
 import { IconClose, IconMenu } from "@/components/icons";
+import { signOut } from "@/server/auth/actions";
+import { buildInitials } from "@/server/auth/validation";
 
-// Placeholder profile until authentication exists (SPEC.md D9: "Onaimor G.").
-const currentUser = { displayName: "Onaimor G.", initials: "OG", role: "Candidate" };
+export type HeaderUser = { displayName: string } | null;
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -39,7 +40,7 @@ function navLinkClass(active: boolean) {
     : "border-b-2 border-transparent py-1 font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface";
 }
 
-export default function Header() {
+export default function Header({ user }: { user: HeaderUser }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -70,24 +71,37 @@ export default function Header() {
         </div>
 
         <div className="flex items-center gap-space-sm">
-          <div className="hidden flex-col items-end sm:flex">
-            <span className="font-label-lg text-label-lg text-on-surface">
-              {currentUser.displayName}
-            </span>
-            <span className="flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant">
-              <span
+          {user ? (
+            <>
+              <div className="hidden flex-col items-end sm:flex">
+                <span className="font-label-lg text-label-lg text-on-surface">
+                  {user.displayName}
+                </span>
+                <form action={signOut}>
+                  <button
+                    type="submit"
+                    className="font-label-md text-label-md text-on-surface-variant transition-colors hover:text-primary-container"
+                  >
+                    Sign out
+                  </button>
+                </form>
+              </div>
+              <div
                 aria-hidden="true"
-                className="inline-block h-2 w-2 rounded-full bg-primary-container"
-              />
-              {currentUser.role}
-            </span>
-          </div>
-          <div
-            aria-hidden="true"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-container font-label-md text-label-md text-on-primary"
-          >
-            {currentUser.initials}
-          </div>
+                title={user.displayName}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-container font-label-md text-label-md text-on-primary"
+              >
+                {buildInitials(user.displayName)}
+              </div>
+            </>
+          ) : (
+            <Link
+              href="/sign-in"
+              className="inline-flex items-center justify-center rounded-[10px] bg-primary-container px-space-md py-2 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary"
+            >
+              Sign in
+            </Link>
+          )}
 
           <button
             type="button"
@@ -133,6 +147,26 @@ export default function Header() {
               );
             })}
           </ul>
+          {user ? (
+            <form action={signOut} className="mt-space-sm border-t border-outline-variant/40 pt-space-sm">
+              <button
+                type="submit"
+                className="flex w-full items-center rounded-md px-space-sm py-space-sm text-left font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+              >
+                Sign out
+              </button>
+            </form>
+          ) : (
+            <div className="mt-space-sm border-t border-outline-variant/40 pt-space-sm">
+              <Link
+                href="/sign-in"
+                onClick={() => setMenuOpen(false)}
+                className="flex w-full items-center rounded-md px-space-sm py-space-sm font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+              >
+                Sign in
+              </Link>
+            </div>
+          )}
         </nav>
       )}
     </header>

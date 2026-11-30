@@ -24,10 +24,11 @@ This file adds decisions on top of `PROJECT_BRIEF.md`. The requirements R1 to R6
 | `pg` | `^8.23.1` | PostgreSQL driver used by the adapter |
 | `dotenv` | `^18.0.10` | Loads `.env` for Prisma config files and scripts |
 | `bcryptjs` | `^3.0.3` | Password hashing (ships its own types) |
-| `zod` | `^4.1.13` | Validation |
+| `zod` | `^4.6.7` | Schema validation for auth actions |
 | `vitest` | `^3.2.4` | Tests |
 | `tsx` | `^4.23.15` (dev) | Runs TypeScript scripts (seed, db check) |
 | `@types/pg` | `^8.15.6` (dev) | Types for `pg` |
+| `server-only` | `0.0.1` | Marks modules that must never be bundled for the browser |
 
 Do not install Prisma 8 release candidates or any other Prisma major version. Never install `@types/bcryptjs` (v3 bundles its own types). Use exact pins for all three Prisma 7.10.1 packages.
 
