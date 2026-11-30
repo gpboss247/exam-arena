@@ -1,4 +1,4 @@
-export type BadgeStatus = "available" | "completed" | "closed" | "in-progress";
+export type BadgeStatus = "available" | "completed" | "closed" | "in-progress" | "expired";
 
 /*
  * Pill-shaped status badges. Four tint mappings:
@@ -30,6 +30,11 @@ const statusStyles: Record<
     label: "In progress",
     className: "bg-primary-container/10 text-primary-container",
     dotClassName: "bg-primary-container",
+  },
+  expired: {
+    label: "Time expired",
+    className: "bg-danger/10 text-danger",
+    dotClassName: "bg-danger",
   },
 };
 

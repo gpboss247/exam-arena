@@ -1,8 +1,14 @@
-import Badge from "@/components/Badge";
+import Badge, { type BadgeStatus } from "@/components/Badge";
 import { ButtonLink } from "@/components/Button";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { getCurrentUser } from "@/server/auth/session-cookie";
+import {
+  formatTimeLimit,
+  getQuizActions,
+  listQuizzes,
+  type QuizSummary,
+} from "@/server/quizzes";
 import {
   IconArrowRight,
   IconClock,
@@ -12,29 +18,20 @@ import {
   IconShieldCheck,
 } from "@/components/icons";
 
-// Hardcoded content for the design review; real quizzes come from the database later.
-const quizzes = [
-  {
-    href: "#",
-    status: "available" as const,
-    index: "01 / Technical",
-    title: "Web Development Fundamentals",
-    description:
-      "Test your core understanding of HTML5 semantics, CSS layout systems, and modern JavaScript.",
-    questions: "10 questions",
-    timeLimit: "15 min time limit",
-  },
-  {
-    href: "#",
-    status: "available" as const,
-    index: "02 / Multidisciplinary",
-    title: "General Knowledge Challenge",
-    description:
-      "A timed cross-disciplinary assessment covering science, world history, logic, and current affairs.",
-    questions: "10 questions",
-    timeLimit: "12 min time limit",
-  },
-];
+/** Badge for a quiz card, per section 2 of the Phase 4 rules. */
+function badgeFor(quiz: QuizSummary): BadgeStatus {
+  switch (quiz.attemptState) {
+    case "submitted":
+      return "completed";
+    case "expired":
+      return "expired";
+    case "in_progress":
+      return "in-progress";
+    case "none":
+      return quiz.isClosed ? "closed" : "available";
+  }
+}
+
 
 const guarantees = [
   {
@@ -64,6 +61,7 @@ export const instant = false;
 
 export default async function Home() {
   const user = await getCurrentUser();
+  const quizzes = await listQuizzes(user?.id ?? null);
   return (
     <>
       <Header user={user ? { displayName: user.displayName } : null} />
@@ -71,7 +69,7 @@ export default async function Home() {
         <div className="mx-auto max-w-[1440px] px-space-md py-space-lg sm:px-margin">
           <div className="flex w-full flex-col">
             <QuizLobbyHero />
-            <AvailableQuizzes />
+            <AvailableQuizzes quizzes={quizzes} />
             <Guarantees />
           </div>
         </div>
@@ -165,7 +163,7 @@ function QuizLobbyHero() {
   );
 }
 
-function AvailableQuizzes() {
+function AvailableQuizzes({ quizzes }: { quizzes: QuizSummary[] }) {
   return (
     <section id="quizzes" className="mt-space-xl flex scroll-mt-24 flex-col gap-space-lg">
       <div className="flex flex-col gap-space-xs">
@@ -178,48 +176,66 @@ function AvailableQuizzes() {
       </div>
 
       <div className="grid grid-cols-1 gap-gutter md:grid-cols-2">
-        {quizzes.map((quiz) => (
-          <article
-            key={quiz.title}
-            className="flex flex-col justify-between gap-space-lg rounded-xl border border-navy/[0.08] bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-300 hover:shadow-xl sm:p-space-xl"
-          >
-            <div className="flex flex-col gap-space-md">
-              <div className="flex items-center justify-between gap-space-sm">
-                <Badge status={quiz.status} />
-                <span className="whitespace-nowrap font-label-sm text-label-sm uppercase tracking-wider text-outline">
-                  {quiz.index}
-                </span>
-              </div>
-              <div className="flex flex-col gap-space-sm">
-                <h3 className="font-sora text-headline-sm font-semibold tracking-[-0.01em] text-on-surface">
-                  {quiz.title}
-                </h3>
-                <p className="font-body-md text-body-md text-on-surface-variant">
-                  {quiz.description}
-                </p>
-              </div>
-            </div>
+        {quizzes.map((quiz, index) => {
+          const actions = getQuizActions(quiz, "lobby");
+          const primary = actions.primary;
+          const indexLabel = `${String(index + 1).padStart(2, "0")} / ${quiz.category.toUpperCase()}`;
 
-            <div className="flex flex-col gap-space-lg">
-              <div className="flex flex-wrap items-center gap-space-lg text-on-surface-variant">
-                <div className="flex items-center gap-1.5 whitespace-nowrap font-label-md text-label-md">
-                  <IconHelp className="h-[18px] w-[18px] shrink-0 text-primary-container" />
-                  <span className="whitespace-nowrap">{quiz.questions}</span>
+          return (
+            <article
+              key={quiz.id}
+              className="flex flex-col justify-between gap-space-lg rounded-xl border border-navy/[0.08] bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-300 hover:shadow-xl sm:p-space-xl"
+            >
+              <div className="flex flex-col gap-space-md">
+                <div className="flex items-center justify-between gap-space-sm">
+                  <Badge status={badgeFor(quiz)} />
+                  <span className="whitespace-nowrap font-label-sm text-label-sm uppercase tracking-wider text-outline">
+                    {indexLabel}
+                  </span>
                 </div>
-                <div className="flex items-center gap-1.5 whitespace-nowrap font-label-md text-label-md">
-                  <IconClock className="h-[18px] w-[18px] shrink-0 text-primary-container" />
-                  <span className="whitespace-nowrap">{quiz.timeLimit}</span>
+                <div className="flex flex-col gap-space-sm">
+                  <h3 className="font-sora text-headline-sm font-semibold tracking-[-0.01em] text-on-surface">
+                    {quiz.title}
+                  </h3>
+                  <p className="font-body-md text-body-md text-on-surface-variant">
+                    {quiz.description}
+                  </p>
                 </div>
               </div>
-              <div>
-                <ButtonLink href={quiz.href} className="w-full sm:w-auto">
-                  <span className="whitespace-nowrap">Start Quiz</span>
-                  <IconArrowRight className="h-[18px] w-[18px] shrink-0" />
-                </ButtonLink>
+
+              <div className="flex flex-col gap-space-lg">
+                <div className="flex flex-wrap items-center gap-space-lg text-on-surface-variant">
+                  <div className="flex items-center gap-1.5 whitespace-nowrap font-label-md text-label-md">
+                    <IconHelp className="h-[18px] w-[18px] shrink-0 text-primary-container" />
+                    <span className="whitespace-nowrap">{quiz.questionCount} questions</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 whitespace-nowrap font-label-md text-label-md">
+                    <IconClock className="h-[18px] w-[18px] shrink-0 text-primary-container" />
+                    <span className="whitespace-nowrap">
+                      {formatTimeLimit(quiz.timeLimitSeconds)} time limit
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  {primary && primary.href !== null ? (
+                    <ButtonLink href={primary.href} className="w-full sm:w-auto">
+                      <span className="whitespace-nowrap">{primary.label}</span>
+                      <IconArrowRight className="h-[18px] w-[18px] shrink-0" />
+                    </ButtonLink>
+                  ) : primary ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="inline-flex w-full items-center justify-center gap-space-sm rounded-[10px] bg-surface-container-high px-space-lg py-3 font-label-lg text-label-lg whitespace-nowrap text-slate cursor-not-allowed sm:w-auto"
+                    >
+                      <span className="whitespace-nowrap">{primary.label}</span>
+                    </button>
+                  ) : null}
+                </div>
               </div>
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
     </section>
   );

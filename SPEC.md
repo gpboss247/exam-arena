@@ -108,6 +108,8 @@ The test setup must refuse to run if `DATABASE_URL_TEST` is missing or equal to 
 8. The share page works without a session, exposes no email, user id or answers, and an unknown token gives not-found.
 9. Starting or submitting while signed out is refused.
 10. Submitting an option that belongs to another question or quiz is rejected.
+11. The quiz list for a signed-out visitor returns each quiz exactly once with attemptState none, even when attempts exist.
+12. getQuizActions keeps View Result and Resume Quiz for a closed quiz when the user has a submitted or in-progress attempt.
 
 ## 7. Out of scope
 
