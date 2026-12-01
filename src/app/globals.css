@@ -175,6 +175,14 @@
   --spacing-space-xl: 2.5rem;
 }
 
+/*
+ * Exam answer options must be at least 56px tall on mobile (Phase 5). Defined
+ * here because no static utility class is emitted for that pixel value.
+ */
+@utility min-h-answer {
+  min-height: 56px;
+}
+
 /* Page canvas and base copy: cool off-white from DESIGN.md, Inter body text. */
 body {
   background-color: var(--color-surface);

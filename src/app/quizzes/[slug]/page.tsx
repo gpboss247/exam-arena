@@ -14,6 +14,8 @@ import {
   IconOneAttempt,
   IconShieldCheck,
 } from "@/components/icons";
+import { StartQuizSubmit } from "@/components/StartQuizForm";
+import { startQuiz } from "@/server/attempt-actions";
 import { getCurrentUser } from "@/server/auth/session-cookie";
 import { formatTimeLimit, getQuizActions, getQuizBySlug, type QuizSummary } from "@/server/quizzes";
 
@@ -189,7 +191,17 @@ export default async function QuizOverviewPage({
                     ? `Signed in as ${user.displayName}. This quiz allows one attempt per person.`
                     : "You are not signed in. Sign in when you start the quiz so your attempt is linked to your account."}
                 </p>
-                {actions.primary ? (
+                {user &&
+                quiz.attemptState === "none" &&
+                !quiz.isClosed &&
+                actions.primary?.label === "Start Quiz" ? (
+                  // Signed-in student with no attempt: starting is a POST via a
+                  // Server Action, so a prefetched link can never start a timer.
+                  <form action={startQuiz}>
+                    <input type="hidden" name="slug" value={quiz.slug} />
+                    <StartQuizSubmit />
+                  </form>
+                ) : actions.primary ? (
                   <ButtonLink href={actions.primary.href ?? "#"} variant="primary" className="w-full">
                     <span className="whitespace-nowrap">{actions.primary.label}</span>
                     <IconArrowRight className="h-5 w-5 shrink-0" />
