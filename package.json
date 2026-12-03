@@ -12,7 +12,8 @@
     "db:migrate": "node scripts/check-db-env.mjs --dev && prisma migrate dev --name init --config prisma7.config.ts",
     "db:migrate:test": "node scripts/check-db-env.mjs --test && prisma migrate deploy --config prisma7.test.config.ts",
     "db:seed": "tsx prisma/seed.ts",
-    "db:check": "tsx scripts/db-check.ts"
+    "db:check": "tsx scripts/db-check.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -29,7 +30,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^24",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -37,7 +38,8 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "5.1.2"
   },
   "allowScripts": {
     "prisma@7.10.1": true,

@@ -98,6 +98,35 @@ Shared demo password: `ArenaDemo2026!`
 - No email verification.
 - No password reset.
 
+## Tests
+
+Run the suite with:
+
+```powershell
+npm.cmd test
+```
+
+- Database tests use only `DATABASE_URL_TEST`. `tests/setup.ts` is the only
+  module that selects the database: it validates the two URLs, then replaces
+  `DATABASE_URL` with the test URL before any Prisma client is imported.
+- The guard (`tests/env-guard.ts`) rejects a test URL that points at the same
+  underlying database. That includes two Supabase connection URLs identifying
+  the same project (even through different hosts, ports or pooler usernames),
+  two ordinary PostgreSQL URLs with the same host and database name, and any
+  Supabase endpoint whose project cannot be identified safely.
+- Fixtures (`tests/helpers/fixtures.ts`) create their own rows with unique
+  suffixes and are removed using registered IDs plus parent-scoped discovery,
+  so a partially created fixture is still cleaned up.
+- The TEST database must already have its migrations applied:
+
+  ```powershell
+  npm.cmd run db:migrate:test
+  ```
+
+- Tests do not run migrations and do not seed the database.
+- Test files run one at a time (`fileParallelism: false`) and in isolation
+  (`isolate: true`) because they share one test database.
+
 ## Design tokens
 
 `src/app/globals.css` ports the colours, typography, radii and spacing from
