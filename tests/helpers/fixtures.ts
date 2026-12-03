@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import type { PrismaClient } from "../../src/generated/prisma/client";
+import { Prisma, type PrismaClient } from "../../src/generated/prisma/client";
 
 /**
  * Fixture registry for the TEST database.
@@ -63,6 +63,33 @@ function uniqueSuffix(): string {
 
 function unique<T>(values: readonly T[]): T[] {
   return [...new Set(values)];
+}
+
+/** Prisma code for a lost or server-closed connection (P1017). */
+const CONNECTION_CLOSED_CODE = "P1017";
+/** How long to wait before the single retry of a dropped-connection cleanup. */
+const CLEANUP_RETRY_DELAY_MS = 1000;
+
+/**
+ * True when an error means the connection was dropped mid-cleanup: the message
+ * says the server closed the connection, or Prisma reports P1017. Anything else
+ * is a real failure and is never retried.
+ */
+function isDroppedConnection(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === CONNECTION_CLOSED_CODE) {
+      return true;
+    }
+  }
+
+  const message = error instanceof Error ? error.message : "";
+  return message.toLowerCase().includes("closed the connection");
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
 }
 
 
@@ -182,7 +209,11 @@ export function createFixtureRegistry(prisma: PrismaClient): FixtureRegistry {
     }
   }
 
-  async function cleanup(): Promise<void> {
+  /**
+   * One id-scoped cleanup pass. Never truncates or resets. Unchanged logic: every
+   * delete is restricted to ids discovered from the registered users and quizzes.
+   */
+  async function cleanupOnce(): Promise<void> {
     const registeredQuizIds = quizzes.map((quiz) => quiz.quizId);
 
     if (userIds.length === 0 && registeredQuizIds.length === 0) {
@@ -270,6 +301,25 @@ export function createFixtureRegistry(prisma: PrismaClient): FixtureRegistry {
     if (userIds.length > 0) {
       await prisma.session.deleteMany({ where: { userId: { in: userIds } } });
       await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+    }
+  }
+
+  /**
+   * Cleanup with one retry after a dropped connection. The database is remote, so
+   * the server can close the socket mid-cleanup; the whole id-scoped pass is then
+   * safe to run again. Any other error fails immediately, and a second dropped
+   * connection is reported as-is.
+   */
+  async function cleanup(): Promise<void> {
+    try {
+      await cleanupOnce();
+    } catch (error) {
+      if (!isDroppedConnection(error)) {
+        throw error;
+      }
+
+      await delay(CLEANUP_RETRY_DELAY_MS);
+      await cleanupOnce();
     }
   }
 

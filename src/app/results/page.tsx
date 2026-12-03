@@ -3,14 +3,21 @@ import type { Metadata } from "next";
 import { ButtonLink } from "@/components/Button";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
+import { IconArrowRight } from "@/components/icons";
 import MinimalHeader from "@/components/MinimalHeader";
 import SignInRequired from "@/components/SignInRequired";
 import { getCurrentUser } from "@/server/auth/session-cookie";
+import { listMyResults } from "@/server/results";
 
 export const metadata: Metadata = { title: "My Results | Exam Arena" };
 
 // The header renders the signed-in user, so this route must not be prerendered.
 export const instant = false;
+
+const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "long",
+  timeZone: "UTC",
+});
 
 export default async function ResultsPage() {
   const user = await getCurrentUser();
@@ -29,18 +36,54 @@ export default async function ResultsPage() {
     );
   }
 
+  const results = await listMyResults(user.id);
+
   return (
     <>
       <Header user={{ displayName: user.displayName }} />
       <main className="w-full pt-16 min-h-[calc(100vh-4rem)] bg-surface">
         <div className="mx-auto max-w-[1440px] px-margin py-space-xl">
           <h1 className="font-headline-lg text-headline-lg text-on-surface">My Results</h1>
-          <p className="mt-space-sm font-body-lg text-body-lg text-on-surface-variant">
-            You haven&apos;t completed a quiz yet.
-          </p>
-          <ButtonLink href="/#quizzes" variant="primary" className="mt-space-lg">
-            Browse quizzes
-          </ButtonLink>
+
+          {results.length === 0 ? (
+            <>
+              <p className="mt-space-sm font-body-lg text-body-lg text-on-surface-variant">
+                You haven&apos;t completed a quiz yet.
+              </p>
+              <ButtonLink href="/#quizzes" variant="primary" className="mt-space-lg">
+                Browse quizzes
+              </ButtonLink>
+            </>
+          ) : (
+            <ul className="mt-space-lg grid grid-cols-1 gap-space-lg md:grid-cols-2 xl:grid-cols-3">
+              {results.map((result) => (
+                <li
+                  key={result.slug}
+                  className="flex flex-col justify-between gap-space-lg rounded-xl border border-navy/[0.08] bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-300 hover:shadow-xl sm:p-space-xl"
+                >
+                  <div className="flex flex-col gap-space-xs">
+                    <h2 className="font-title-md text-title-md font-semibold text-on-surface">
+                      {result.title}
+                    </h2>
+                    <p className="font-headline-lg text-headline-lg font-bold tabular-nums text-on-secondary-fixed">
+                      {result.score}/{result.total}
+                    </p>
+                    <p className="font-label-md text-label-md text-on-surface-variant">
+                      {dateFormatter.format(result.submittedAt)}
+                    </p>
+                  </div>
+                  <ButtonLink
+                    href={`/quizzes/${result.slug}/result`}
+                    variant="primary"
+                    className="w-full sm:w-auto"
+                  >
+                    <span className="whitespace-nowrap">View Result</span>
+                    <IconArrowRight className="h-5 w-5 shrink-0" />
+                  </ButtonLink>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </main>
       <Footer />

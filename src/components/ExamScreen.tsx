@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/Button";
 import {
@@ -13,6 +15,7 @@ import {
 import Logo from "@/components/Logo";
 import { buildInitials } from "@/server/auth/validation";
 import type { ExamData, ExamQuestion } from "@/server/attempts";
+import { submitQuiz } from "@/server/submit-actions";
 
 /**
  * The active quiz screen (design/03-active-quiz, design/04-submit-confirmation).
@@ -22,13 +25,30 @@ import type { ExamData, ExamQuestion } from "@/server/attempts";
  * correct. Answers live in client state and are mirrored to localStorage so a
  * refresh keeps them; nothing else is stored.
  *
- * Phase 5 does not submit: the confirm dialog's Submit button only reports that
- * submission arrives in the next phase, and the timer never makes a request.
+ * The server alone decides whether a submission is accepted (SPEC D6, D7). The
+ * client sends the selected (questionId, optionId) pairs and never a score.
  */
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
 
+/**
+ * SPEC D7: the client submits automatically when the displayed time reaches this
+ * many seconds, because a request needs time to reach the server. The server
+ * never adds a grace period: it still refuses anything past the database
+ * deadline. A manual submit is not affected.
+ */
+const AUTO_SUBMIT_LEAD_SECONDS = 8;
+
 type Answers = Record<string, string>;
+
+/** One answer as the submission service expects it. */
+type SubmitPayloadItem = { readonly questionId: string; readonly optionId: string };
+
+/**
+ * The inline message shown when a submission could not be completed. The
+ * "signed_out" wording comes from the phase specification (section 4).
+ */
+type SubmitNotice = "signed_out" | "invalid_answers" | "failed" | null;
 
 function storageKey(attemptId: string): string {
   return `exam-arena:attempt:${attemptId}`;
@@ -87,6 +107,16 @@ function readAnswers(attemptId: string): string | null {
     return null;
   }
 }
+
+/** Remove the saved answers for one attempt (only on a finished or refused attempt). */
+function removeAnswers(attemptId: string): void {
+  try {
+    window.localStorage.removeItem(storageKey(attemptId));
+  } catch {
+    // Storage unavailable: nothing to remove.
+  }
+}
+
 export default function ExamScreen({
   exam,
   displayName,
@@ -94,7 +124,8 @@ export default function ExamScreen({
   exam: ExamData;
   displayName: string;
 }) {
-  const { questions, attemptId, secondsRemaining, title } = exam;
+  const { questions, attemptId, secondsRemaining, title, slug } = exam;
+  const router = useRouter();
 
   // One complete answer map: restored answers plus any answer chosen in this
   // session. It starts empty so the server render and the first client render
@@ -102,37 +133,123 @@ export default function ExamScreen({
   const [answers, setAnswers] = useState<Answers>({});
   const [currentIndex, setCurrentIndex] = useState(0);
   const [remaining, setRemaining] = useState(secondsRemaining);
-  const [timeUp, setTimeUp] = useState(false);
-  const [submitNotice, setSubmitNotice] = useState(false);
+  // Locked from the automatic-submit moment until the server answers.
+  const [locked, setLocked] = useState(false);
+  // Drives "Time is almost up. Submitting your answers…" only.
+  const [autoSubmitting, setAutoSubmitting] = useState(false);
+  const [submitNotice, setSubmitNotice] = useState<SubmitNotice>(null);
+  const [isSubmitting, startSubmitTransition] = useTransition();
 
   // The deadline is anchored once on mount and never reset on later renders.
   const deadlineRef = useRef<number | null>(null);
-  // The one-time guard that keeps onTimeUp from running twice.
-  const timeUpFiredRef = useRef(false);
   // The latest onTimeUp, so the timer effect only depends on a primitive.
   const onTimeUpRef = useRef<() => void>(() => {});
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  // The latest answers for the submission payload. Written synchronously in the
+  // answer handler and when stored answers are restored, plus by the effect below
+  // after every render, which keeps the ref equal to the committed state. Refs are
+  // never read or written during rendering.
+  const answersRef = useRef<Answers>({});
+  // Guards every submission, manual or automatic, so two requests never overlap.
+  const inFlightRef = useRef(false);
+  // Makes the automatic submit happen at most once. A failed one is retried by
+  // the explicit "Try again" button, which is not gated by this ref.
+  const autoSubmitStartedRef = useRef(false);
+
+  // Keeps answersRef equal to the committed answer state after every render
+  // (including answers restored from localStorage). Reads only state and writes
+  // only the ref: no setState, no request, no navigation.
+  useEffect(() => {
+    answersRef.current = answers;
+  });
 
   const closeDialog = useCallback(() => {
     dialogRef.current?.close();
   }, []);
 
-  const onTimeUp = useCallback(() => {
-    if (timeUpFiredRef.current) {
+  /**
+   * The single submission path. Manual submit, "Try again" and the automatic
+   * submit all call this, sharing one in-flight guard so a second request can
+   * never start. The payload is built now from the latest answers, in question
+   * order, and only for question ids that exist in the exam data.
+   *
+   * The guard stays set after submitted, already_submitted, deadline_passed and
+   * not_found: those outcomes navigate, and a second click during navigation
+   * must not send another request. It is cleared only for the outcomes where the
+   * student can retry: signed_out, invalid_answers and a thrown error.
+   */
+  const performSubmit = useCallback(() => {
+    if (inFlightRef.current) {
       return;
     }
-    timeUpFiredRef.current = true;
-    setTimeUp(true);
+    inFlightRef.current = true;
+
+    const current = answersRef.current;
+    const payload: SubmitPayloadItem[] = questions.flatMap((question) => {
+      const optionId = current[question.id];
+      return optionId === undefined ? [] : [{ questionId: question.id, optionId }];
+    });
+
+    setSubmitNotice(null);
+
+    startSubmitTransition(async () => {
+      try {
+        const result = await submitQuiz(slug, payload);
+
+        if (result.status === "submitted" || result.status === "already_submitted") {
+          // Finished: the saved answers are no longer needed. The guard stays set.
+          removeAnswers(attemptId);
+          router.push(`/quizzes/${result.slug}/result`);
+          return;
+        }
+
+        if (result.status === "deadline_passed") {
+          // Terminal: the server will never accept this attempt. Guard stays set.
+          removeAnswers(attemptId);
+          router.push(`/quizzes/${result.slug}/attempt`);
+          return;
+        }
+
+        if (result.status === "not_found") {
+          // No such quiz: navigating away. The guard stays set.
+          router.push(`/quizzes/${slug}`);
+          return;
+        }
+
+        // signed_out and invalid_answers keep the saved answers and allow a retry.
+        inFlightRef.current = false;
+        setSubmitNotice(result.status);
+      } catch {
+        // Thrown error or network failure: answers stay saved and the user can
+        // retry, including after a failed automatic submit.
+        inFlightRef.current = false;
+        setSubmitNotice("failed");
+      }
+    });
+  }, [attemptId, questions, router, slug, startSubmitTransition]);
+
+  const onTimeUp = useCallback(() => {
+    // Lock answers and navigation and submit once, guarded by a ref that the
+    // retry button does not use.
+    setLocked(true);
+    setAutoSubmitting(true);
     dialogRef.current?.close();
-    // The next phase will submit from here (SPEC D7). Phase 5 makes no request.
-  }, []);
+
+    if (autoSubmitStartedRef.current) {
+      return;
+    }
+    autoSubmitStartedRef.current = true;
+    performSubmit();
+  }, [performSubmit]);
 
   useEffect(() => {
     onTimeUpRef.current = onTimeUp;
   }, [onTimeUp]);
 
-  // Timer: anchor once, then recompute from the wall clock on every tick and
-  // when the tab becomes visible. No setState runs synchronously in this body.
+  // Timer: anchor once, then recompute from the wall clock. The first check is
+  // scheduled (never called directly in this body), so no setState can run
+  // synchronously from the effect. A page that loads with secondsRemaining at or
+  // below AUTO_SUBMIT_LEAD_SECONDS therefore submits on that first callback.
   useEffect(() => {
     deadlineRef.current = Date.now() + secondsRemaining * 1000;
 
@@ -143,15 +260,17 @@ export default function ExamScreen({
       }
       const next = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       setRemaining(next);
-      if (next === 0) {
+      if (next <= AUTO_SUBMIT_LEAD_SECONDS) {
         onTimeUpRef.current();
       }
     };
 
+    const timeoutId = window.setTimeout(tick, 0);
     const intervalId = window.setInterval(tick, 250);
     document.addEventListener("visibilitychange", tick);
 
     return () => {
+      window.clearTimeout(timeoutId);
       window.clearInterval(intervalId);
       document.removeEventListener("visibilitychange", tick);
     };
@@ -162,6 +281,7 @@ export default function ExamScreen({
   // because persistence only runs when the user changes an answer. The setter
   // runs from a microtask (never synchronously in this body), and the merge
   // keeps stored answers first so a choice made before restoration survives.
+  // answersRef is kept in step with the committed map by the effect below.
   useEffect(() => {
     let cancelled = false;
     const stored = restoreAnswers(readAnswers(attemptId), questions);
@@ -169,6 +289,7 @@ export default function ExamScreen({
     queueMicrotask(() => {
       if (!cancelled) {
         setAnswers((current) => ({ ...stored, ...current }));
+        answersRef.current = { ...stored, ...answersRef.current };
       }
     });
 
@@ -187,24 +308,27 @@ export default function ExamScreen({
   const progressPercent = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
 
   const selectAnswer = (questionId: string, optionId: string) => {
-    if (timeUp) {
+    if (locked) {
       return;
     }
     // Merge the stored map, the current map and the new choice, then persist the
     // complete result. Both the calculation and the write happen in this event
-    // handler, never inside a state updater, so the updater stays pure.
+    // handler, never inside a state updater, so the updater stays pure. The ref
+    // is updated here too, so a submission started before the next render still
+    // sends this choice.
     const next = {
       ...restoreAnswers(readAnswers(attemptId), questions),
       ...answers,
       [questionId]: optionId,
     };
 
+    answersRef.current = next;
     setAnswers(next);
     writeAnswers(attemptId, next);
   };
 
   const goToQuestion = (index: number) => {
-    if (timeUp) {
+    if (locked) {
       return;
     }
     setCurrentIndex(Math.min(Math.max(index, 0), Math.max(total - 1, 0)));
@@ -215,6 +339,8 @@ export default function ExamScreen({
   const openSubmitDialog = () => {
     dialogRef.current?.showModal();
   };
+
+  const signInHref = `/sign-in?next=${encodeURIComponent(`/quizzes/${slug}/attempt`)}`;
 
   return (
     <div className="flex min-h-screen flex-col bg-navy">
@@ -227,11 +353,11 @@ export default function ExamScreen({
               <div className="flex min-w-0 items-center gap-space-md">
                 <span
                   aria-hidden="true"
-                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${timeUp ? "bg-danger" : "bg-info"}`}
+                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${locked ? "bg-danger" : "bg-info"}`}
                 />
                 <div className="flex min-w-0 flex-col">
                   <span className="font-label-sm text-label-sm uppercase tracking-wider text-slate">
-                    {timeUp ? "Session ended" : "Assessment in Session"}
+                    {locked ? "Session ended" : "Assessment in Session"}
                   </span>
                   <span className="truncate font-title-md text-title-md font-semibold text-white">
                     {title}
@@ -299,7 +425,7 @@ export default function ExamScreen({
                         onClick={() => goToQuestion(index)}
                         aria-label={label}
                         aria-current={current ? "true" : undefined}
-                        disabled={timeUp}
+                        disabled={locked}
                         className={`flex h-8 w-8 items-center justify-center rounded-lg font-label-md text-label-md transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
                           current
                             ? "border-2 border-primary-container bg-navy font-bold text-white ring-2 ring-primary-container/40"
@@ -336,7 +462,7 @@ export default function ExamScreen({
                 questionNumber={currentIndex + 1}
                 totalQuestions={total}
                 selectedOptionId={selectedOptionId}
-                disabled={timeUp}
+                disabled={locked}
                 onSelect={selectAnswer}
               />
             ) : null}
@@ -345,16 +471,18 @@ export default function ExamScreen({
               role="status"
               aria-live="polite"
               className={`flex items-center gap-space-sm rounded-xl px-space-md py-3 ${
-                timeUp
+                locked
                   ? "border border-danger/40 bg-danger/15 text-danger"
                   : "border border-outline-variant/30 bg-deep-navy text-slate"
               }`}
             >
-              {timeUp ? (
+              {locked ? (
                 <>
                   <IconClock className="h-[18px] w-[18px] shrink-0" />
                   <span className="font-label-lg text-label-lg">
-                    Time is up. Your answers can no longer be changed.
+                    {autoSubmitting
+                      ? "Time is almost up. Submitting your answers…"
+                      : "Time is up. Your answers can no longer be changed."}
                   </span>
                 </>
               ) : (
@@ -372,7 +500,7 @@ export default function ExamScreen({
               <button
                 type="button"
                 onClick={() => goToQuestion(currentIndex - 1)}
-                disabled={timeUp || currentIndex === 0}
+                disabled={locked || currentIndex === 0}
                 className="inline-flex items-center justify-center gap-space-xs rounded-lg border border-outline-variant/50 bg-transparent px-space-lg py-3 font-label-lg text-label-lg whitespace-nowrap text-secondary-fixed-dim transition-all hover:border-secondary-fixed-dim hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <IconArrowLeft className="h-5 w-5" />
@@ -383,7 +511,7 @@ export default function ExamScreen({
                 <button
                   type="button"
                   onClick={openSubmitDialog}
-                  disabled={timeUp}
+                  disabled={locked}
                   className="inline-flex items-center justify-center gap-space-xs rounded-lg border border-info/40 bg-transparent px-space-lg py-3 font-label-lg text-label-lg whitespace-nowrap text-tertiary-fixed-dim transition-all hover:border-info hover:bg-info/10 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <IconShieldCheck className="h-[18px] w-[18px]" />
@@ -393,7 +521,7 @@ export default function ExamScreen({
                 <button
                   type="button"
                   onClick={() => goToQuestion(currentIndex + 1)}
-                  disabled={timeUp || isLastQuestion}
+                  disabled={locked || isLastQuestion}
                   className="inline-flex items-center justify-center gap-space-xs rounded-lg bg-primary-container px-space-xl py-3 font-label-lg text-label-lg font-semibold whitespace-nowrap text-white shadow-md transition-all hover:bg-primary active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <span>Next</span>
@@ -401,6 +529,43 @@ export default function ExamScreen({
                 </button>
               </div>
             </div>
+
+            {submitNotice !== null ? (
+              <div
+                role="alert"
+                className="flex flex-col gap-space-xs rounded-xl border border-outline-variant/30 bg-deep-navy px-space-md py-3 text-danger"
+              >
+                {submitNotice === "signed_out" ? (
+                  <p className="font-body-sm text-body-sm">
+                    Your session has ended. Sign in again to submit. Your answers are saved in this
+                    browser.{" "}
+                    <Link href={signInHref} className="font-semibold underline">
+                      Sign in
+                    </Link>
+                  </p>
+                ) : null}
+                {submitNotice === "invalid_answers" ? (
+                  <p className="font-body-sm text-body-sm">
+                    Some answers could not be recorded. Reload the page and try again.
+                  </p>
+                ) : null}
+                {submitNotice === "failed" ? (
+                  <>
+                    <p className="font-body-sm text-body-sm">
+                      Something went wrong. Check your connection and try again.
+                    </p>
+                    <Button
+                      variant="secondary"
+                      onClick={performSubmit}
+                      disabled={isSubmitting}
+                      className="self-start"
+                    >
+                      Try again
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </section>
       </main>
@@ -454,19 +619,13 @@ export default function ExamScreen({
             </p>
 
             <div className="flex items-center gap-3 pt-1">
-              <Button variant="secondary" onClick={closeDialog} className="flex-1">
+              <Button variant="secondary" onClick={closeDialog} disabled={isSubmitting} className="flex-1">
                 Continue Exam
               </Button>
-              <Button variant="primary" onClick={() => setSubmitNotice(true)} className="flex-1">
-                Submit Quiz
+              <Button variant="primary" onClick={performSubmit} disabled={isSubmitting} className="flex-1">
+                {isSubmitting ? "Submitting…" : "Submit Quiz"}
               </Button>
             </div>
-
-            {submitNotice ? (
-              <p role="status" className="font-body-sm text-body-sm font-medium text-primary-container">
-                Submitting is added in the next phase.
-              </p>
-            ) : null}
           </div>
         </div>
       </dialog>
