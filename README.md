@@ -65,6 +65,8 @@ Open http://localhost:3000.
 | `npm.cmd run db:migrate:test` | Apply migrations to the test database (no seed) |
 | `npm.cmd run db:seed` | Seed the development database (safe to re-run) |
 | `npm.cmd run db:check` | Verify seeded counts and question integrity |
+| `npm.cmd run quiz:close` | Close a quiz for everyone (demo helper) |
+| `npm.cmd run quiz:reopen` | Reopen a quiz: `closesAt` becomes 365 days ahead (demo helper) |
 
 Prisma Client is generated automatically by the `postinstall` script. Every Prisma
 command needs `--config prisma7.config.ts` (or `prisma7.test.config.ts` for the test
@@ -91,6 +93,43 @@ The seed creates 15 demo users. Sign in with any of these emails:
 - `noah.brennan@examarena.test`
 
 Shared demo password: `ArenaDemo2026!`
+
+## Demo: closing and reopening a quiz
+
+Correct answers stay hidden until a quiz closes (brief R5). Two command-line
+helpers let you close and reopen a quiz for the demo video. Pass the quiz slug as
+the argument:
+
+```powershell
+npm.cmd run quiz:close -- web-development-fundamentals
+npm.cmd run quiz:reopen -- web-development-fundamentals
+```
+
+- `quiz:close` sets `closesAt` to now, so the quiz is closed.
+- `quiz:reopen` sets `closesAt` to 365 days ahead, so the quiz is open again.
+
+Each command prints the slug, the new `closesAt` (ISO string) and `isClosed`, then
+exits with code `0`. A missing or malformed slug prints a usage line and exits
+with code `1`; an unknown slug prints `No quiz with that slug.` and exits with
+code `1`. Neither case writes to the database.
+
+What closure does:
+
+- It applies to **every student**, not just to you.
+- A closed quiz **refuses new attempts** but still lets a student who already has
+  an attempt in progress finish and submit before their own deadline (SPEC D6, D8).
+- Students with a **submitted** attempt can open their answer review at
+  `/quizzes/<slug>/review` once the quiz is closed.
+- Reopening makes the answer review **unavailable again** until the quiz is
+  closed once more.
+
+The commands act on whichever database `DATABASE_URL` points to, which is the
+development database from `.env` by default. Check which database is selected
+before running them: a real deployment's quizzes are changed just as easily as
+local ones.
+
+Demo flow: take the quiz, run `quiz:close`, open the answer review, then run
+`quiz:reopen`.
 
 ## Known limitations
 

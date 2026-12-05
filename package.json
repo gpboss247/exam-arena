@@ -13,6 +13,8 @@
     "db:migrate:test": "node scripts/check-db-env.mjs --test && prisma migrate deploy --config prisma7.test.config.ts",
     "db:seed": "tsx prisma/seed.ts",
     "db:check": "tsx scripts/db-check.ts",
+    "quiz:close": "tsx scripts/quiz-close.ts",
+    "quiz:reopen": "tsx scripts/quiz-reopen.ts",
     "test": "vitest run"
   },
   "dependencies": {

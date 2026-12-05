@@ -50,7 +50,7 @@ Do not install Prisma 8 release candidates or any other Prisma major version. Ne
 | D9 | Auth: email + password (bcryptjs). Sessions are stored in the database; the cookie holds a random token (store only its SHA-256 hash), httpOnly, sameSite=lax, secure in production. Sign-up asks for full name, email, password. Display name = first name + last initial ("Onaimor G."). |
 | D10 | Share: every submitted attempt gets a random unguessable `shareToken` (at least 16 random bytes, base64url). Public page `/r/[token]` needs no sign-in and shows only: display name, quiz title, score out of 10, completion date. Unknown token gives a friendly not-found page. Add `noindex`. |
 | D11 | Seed data (script, safe to re-run): 15 invented users (shared demo password documented in README), 2 quizzes x 10 questions, no attempts. Question content must be accurate and unambiguous. The owner will review it. |
-| D12 | Two small scripts: close a quiz now, and reopen a quiz (closesAt = 7 days ahead). They exist for the demo video. |
+| D12 | Two small scripts: close a quiz now, and reopen a quiz (closesAt = 365 days ahead). They exist for the demo video. |
 
 ## 3. Data model
 

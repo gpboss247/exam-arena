@@ -159,3 +159,24 @@ export function IconCalendar(props: IconProps) {
     </Svg>
   );
 }
+
+/** Check in a circle (design/09 "Correct" mark). */
+export function IconCircleCheck(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+    </Svg>
+  );
+}
+
+/** Cross in a circle (design/09 "Incorrect" and "Not answered" marks). */
+export function IconCircleX(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 9 6 6" />
+      <path d="m15 9-6 6" />
+    </Svg>
+  );
+}
