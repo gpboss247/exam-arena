@@ -356,7 +356,7 @@ export default function ExamScreen({
                   className={`h-2.5 w-2.5 shrink-0 rounded-full ${locked ? "bg-danger" : "bg-info"}`}
                 />
                 <div className="flex min-w-0 flex-col">
-                  <span className="font-label-sm text-label-sm uppercase tracking-wider text-slate">
+                  <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary-fixed-dim">
                     {locked ? "Session ended" : "Assessment in Session"}
                   </span>
                   <span className="truncate font-title-md text-title-md font-semibold text-white">
@@ -368,7 +368,7 @@ export default function ExamScreen({
               <div
                 className={`flex items-center gap-space-xs rounded-full border px-space-md py-1 transition-colors duration-300 ${
                   isUrgent
-                    ? "border-danger/50 bg-danger/15 text-danger"
+                    ? "border-danger/50 bg-danger/15 text-white"
                     : "border-warning/40 bg-warning/15 text-warning"
                 }`}
               >
@@ -391,10 +391,10 @@ export default function ExamScreen({
                   >
                     Question {Math.min(currentIndex + 1, total)} of {total}
                   </span>
-                  <span className="font-label-md text-label-md text-slate">· Single Choice</span>
+                  <span className="font-label-md text-label-md text-secondary-fixed-dim">· Single Choice</span>
                 </div>
                 <div className="flex items-center gap-space-sm">
-                  <span className="font-label-sm text-label-sm text-slate">Overall Completion:</span>
+                  <span className="font-label-sm text-label-sm text-secondary-fixed-dim">Overall Completion:</span>
                   <span className="font-label-lg text-label-lg font-semibold tabular-nums text-info">
                     {progressPercent}%
                   </span>
@@ -431,7 +431,7 @@ export default function ExamScreen({
                             ? "border-2 border-primary-container bg-navy font-bold text-white ring-2 ring-primary-container/40"
                             : answered
                               ? "bg-primary-container font-semibold text-white shadow-sm hover:brightness-110"
-                              : "border border-outline-variant/40 bg-deep-navy text-slate hover:border-outline-variant"
+                              : "border border-outline-variant/40 bg-deep-navy text-secondary-fixed-dim hover:border-outline-variant"
                         }`}
                       >
                         {index + 1}
@@ -440,7 +440,7 @@ export default function ExamScreen({
                   })}
                 </div>
 
-                <div className="hidden items-center gap-space-md font-label-sm text-label-sm text-slate lg:flex">
+                <div className="hidden items-center gap-space-md font-label-sm text-label-sm text-secondary-fixed-dim lg:flex">
                   <span className="flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-sm bg-primary-container" /> Answered
                   </span>
@@ -472,8 +472,8 @@ export default function ExamScreen({
               aria-live="polite"
               className={`flex items-center gap-space-sm rounded-xl px-space-md py-3 ${
                 locked
-                  ? "border border-danger/40 bg-danger/15 text-danger"
-                  : "border border-outline-variant/30 bg-deep-navy text-slate"
+                  ? "border border-danger/40 bg-danger/15 text-white"
+                  : "border border-outline-variant/30 bg-deep-navy text-secondary-fixed-dim"
               }`}
             >
               {locked ? (
@@ -533,7 +533,7 @@ export default function ExamScreen({
             {submitNotice !== null ? (
               <div
                 role="alert"
-                className="flex flex-col gap-space-xs rounded-xl border border-outline-variant/30 bg-deep-navy px-space-md py-3 text-danger"
+                className="flex flex-col gap-space-xs rounded-xl border border-outline-variant/30 bg-deep-navy px-space-md py-3 text-primary-fixed-dim"
               >
                 {submitNotice === "signed_out" ? (
                   <p className="font-body-sm text-body-sm">
@@ -590,7 +590,7 @@ export default function ExamScreen({
               >
                 Ready to submit?
               </h2>
-              <p className="font-body-md text-body-md text-slate">
+              <p className="font-body-md text-body-md text-slate-strong">
                 Review your progress before submitting your answers.
               </p>
             </div>
@@ -614,7 +614,7 @@ export default function ExamScreen({
               </div>
             ) : null}
 
-            <p className="font-body-md text-body-md leading-relaxed text-slate">
+            <p className="font-body-md text-body-md leading-relaxed text-slate-strong">
               Submitting completes your attempt. Only one attempt is allowed per quiz.
             </p>
 
@@ -658,7 +658,7 @@ function ExamHeader({
         <div className="flex items-center gap-space-md">
           <div
             className={`flex items-center gap-space-xs rounded-full px-space-md py-1 ${
-              isUrgent ? "bg-danger/20 text-danger" : "bg-secondary-container text-on-secondary-container"
+              isUrgent ? "bg-danger/20 text-white" : "bg-secondary-container text-on-secondary-container"
             }`}
           >
             <IconClock className="h-4 w-4" />
@@ -708,7 +708,7 @@ function QuestionCard({
           <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-primary-container">
             Question {questionNumber} of {totalQuestions}
           </span>
-          <span className="font-label-sm text-label-sm text-outline">Single answer</span>
+          <span className="font-label-sm text-label-sm text-on-surface-variant">Single answer</span>
         </div>
         <h2 className="font-headline-sm text-headline-sm font-semibold leading-relaxed text-on-surface">
           {question.text}
@@ -765,7 +765,7 @@ function QuestionCard({
         })}
       </fieldset>
 
-      <div className="flex items-center gap-space-xs pt-space-xs font-body-sm text-body-sm text-outline">
+      <div className="flex items-center gap-space-xs pt-space-xs font-body-sm text-body-sm text-on-surface-variant">
         <IconInfo className="h-4 w-4 shrink-0" />
         <span>Selections are saved in this browser as you answer.. Responses remain confidential until final submission.</span>
       </div>
@@ -788,7 +788,7 @@ function SummaryStat({
 
   return (
     <div className="flex flex-col items-center justify-center rounded-xl bg-surface p-2.5">
-      <span className="whitespace-nowrap font-label-md text-label-md font-medium text-slate">
+      <span className="whitespace-nowrap font-label-md text-label-md font-medium text-slate-strong">
         {label}
       </span>
       <span className={`font-sora text-xl font-bold tabular-nums ${valueClass}`}>{value}</span>

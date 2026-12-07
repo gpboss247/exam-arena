@@ -71,6 +71,14 @@
   --color-slate: #778198;
   --color-charcoal: #20283a;
 
+  /* ---- Colors: AA-contrast text variants (Phase 9, Part A) ----
+     The base slate, success and danger tokens are only 3.90, 2.15 and 3.46
+     against white, so they cannot carry small text on light or tinted
+     surfaces. These darker variants reach at least 4.5:1 there. */
+  --color-slate-strong: #5f677a;
+  --color-success-strong: #1c7260;
+  --color-danger-strong: #a8444d;
+
   /* ---- Typography families ----
      "inline" keeps these as var() references instead of inlining a copy of the
      value, so they resolve to the variables next/font puts on <html>. */

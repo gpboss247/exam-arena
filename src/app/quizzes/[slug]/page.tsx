@@ -210,7 +210,7 @@ export default async function QuizOverviewPage({
                 {actions.notice ? (
                   <p
                     role="status"
-                    className="rounded-lg border border-danger/30 bg-danger/5 px-space-md py-2.5 font-body-sm text-body-sm text-danger"
+                    className="rounded-lg border border-danger/30 bg-danger/5 px-space-md py-2.5 font-body-sm text-body-sm text-danger-strong"
                   >
                     {actions.notice}
                   </p>

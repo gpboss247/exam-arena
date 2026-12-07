@@ -189,7 +189,7 @@ function AvailableQuizzes({ quizzes }: { quizzes: QuizSummary[] }) {
               <div className="flex flex-col gap-space-md">
                 <div className="flex items-center justify-between gap-space-sm">
                   <Badge status={badgeFor(quiz)} />
-                  <span className="whitespace-nowrap font-label-sm text-label-sm uppercase tracking-wider text-outline">
+                  <span className="whitespace-nowrap font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
                     {indexLabel}
                   </span>
                 </div>
@@ -226,7 +226,7 @@ function AvailableQuizzes({ quizzes }: { quizzes: QuizSummary[] }) {
                     <button
                       type="button"
                       disabled
-                      className="inline-flex w-full items-center justify-center gap-space-sm rounded-[10px] bg-surface-container-high px-space-lg py-3 font-label-lg text-label-lg whitespace-nowrap text-slate cursor-not-allowed sm:w-auto"
+                      className="inline-flex w-full items-center justify-center gap-space-sm rounded-[10px] bg-surface-container-high px-space-lg py-3 font-label-lg text-label-lg whitespace-nowrap text-slate-strong cursor-not-allowed sm:w-auto"
                     >
                       <span className="whitespace-nowrap">{primary.label}</span>
                     </button>

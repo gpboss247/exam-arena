@@ -18,7 +18,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
     return null;
   }
   return (
-    <p id={id} role="alert" className="mt-1.5 font-body-sm text-body-sm text-danger">
+    <p id={id} role="alert" className="mt-1.5 font-body-sm text-body-sm text-danger-strong">
       {message}
     </p>
   );
@@ -31,7 +31,7 @@ function FormError({ message }: { message?: string }) {
   return (
     <div
       role="alert"
-      className="mb-space-lg rounded-lg border border-danger/30 bg-danger/5 px-space-md py-2.5 font-body-sm text-body-sm text-danger"
+      className="mb-space-lg rounded-lg border border-danger/30 bg-danger/5 px-space-md py-2.5 font-body-sm text-body-sm text-danger-strong"
     >
       {message}
     </div>

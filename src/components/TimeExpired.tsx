@@ -38,7 +38,7 @@ export default function TimeExpired({
                 </div>
               </div>
 
-              <div className="mb-space-md inline-flex items-center justify-center gap-space-sm rounded-full bg-danger/10 px-space-md py-1 text-danger">
+              <div className="mb-space-md inline-flex items-center justify-center gap-space-sm rounded-full bg-danger/10 px-space-md py-1 text-danger-strong">
                 <Badge status="expired" />
                 <span className="font-label-md text-label-md font-semibold uppercase tracking-wider whitespace-nowrap">
                   Deadline passed

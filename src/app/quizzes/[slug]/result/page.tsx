@@ -121,7 +121,7 @@ export default async function ResultPage({ params }: { params: Promise<{ slug: s
                   </h2>
                 </div>
                 <div className="flex shrink-0 items-center self-start sm:self-center">
-                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-success/15 px-3 py-1 font-label-md text-label-md text-[#0f8f76]">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-success/15 px-3 py-1 font-label-md text-label-md text-success-strong">
                     <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-success" />
                     Submitted
                   </span>
@@ -137,7 +137,7 @@ export default async function ResultPage({ params }: { params: Promise<{ slug: s
                   <span className="font-display-lg text-[68px] font-bold leading-none tracking-tight tabular-nums text-on-secondary-fixed sm:text-[76px]">
                     {result.score}
                   </span>
-                  <span className="font-display-lg text-[32px] font-bold leading-none tabular-nums text-on-surface-variant/50 sm:text-[38px]">
+                  <span className="font-display-lg text-[32px] font-bold leading-none tabular-nums text-on-surface-variant/70 sm:text-[38px]">
                     /{result.total}
                   </span>
                 </div>

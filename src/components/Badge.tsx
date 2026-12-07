@@ -18,22 +18,22 @@ const statusStyles: Record<
   },
   completed: {
     label: "Completed",
-    className: "bg-success/10 text-[#0f8f76]",
+    className: "bg-success/10 text-success-strong",
     dotClassName: "bg-success",
   },
   closed: {
     label: "Closed",
-    className: "bg-surface-container-high text-slate",
+    className: "bg-surface-container-high text-slate-strong",
     dotClassName: "bg-secondary-fixed-dim",
   },
   "in-progress": {
     label: "In progress",
-    className: "bg-primary-container/10 text-primary-container",
+    className: "bg-primary-container/10 text-primary",
     dotClassName: "bg-primary-container",
   },
   expired: {
     label: "Time expired",
-    className: "bg-danger/10 text-danger",
+    className: "bg-danger/10 text-danger-strong",
     dotClassName: "bg-danger",
   },
 };

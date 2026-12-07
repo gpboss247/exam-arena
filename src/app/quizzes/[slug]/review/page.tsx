@@ -40,7 +40,7 @@ function StatusMark({ question }: { question: ReviewQuestion }) {
 
   if (question.wasCorrect) {
     return (
-      <span className="inline-flex items-center gap-space-xs rounded-full bg-success/10 px-space-md py-1.5 text-[#218c74]">
+      <span className="inline-flex items-center gap-space-xs rounded-full bg-success/10 px-space-md py-1.5 text-success-strong">
         <IconCircleCheck className="h-[18px] w-[18px]" />
         <span className="font-label-lg text-label-lg font-bold">Correct</span>
       </span>
@@ -71,7 +71,7 @@ function YourAnswer({ question }: { question: ReviewQuestion }) {
       <div className="flex items-center gap-space-sm pt-1">
         <div
           className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-            question.wasCorrect ? "bg-success/15 text-[#218c74]" : "bg-danger/20 text-[#b52a36]"
+            question.wasCorrect ? "bg-success/15 text-success-strong" : "bg-danger/20 text-[#b52a36]"
           }`}
         >
           {question.wasCorrect ? (
@@ -96,11 +96,11 @@ function YourAnswer({ question }: { question: ReviewQuestion }) {
 function CorrectAnswer({ question }: { question: ReviewQuestion }) {
   return (
     <div className="flex flex-col gap-space-xs rounded-lg bg-success/10 p-space-md">
-      <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-[#218c74]">
+      <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-success-strong">
         Correct Answer
       </span>
       <div className="flex items-center gap-space-sm pt-1">
-        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success/20 text-[#218c74]">
+        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success/20 text-success-strong">
           <IconCircleCheck className="h-4 w-4" />
         </div>
         <span className="bg-surface-container-lowest px-2 py-0.5 font-body-md text-body-md font-semibold text-on-surface">
