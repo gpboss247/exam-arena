@@ -79,7 +79,7 @@ export default async function QuizOverviewPage({
   return (
     <>
       <Header user={user ? { displayName: user.displayName } : null} />
-      <main className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]">
+      <main id="main-content" tabIndex={-1} className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]">
         <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-space-lg px-margin py-space-xl">
           <nav
             aria-label="Breadcrumb"

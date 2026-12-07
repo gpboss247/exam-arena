@@ -11,7 +11,7 @@ export default function Logo() {
   return (
     <Link
       href="/"
-      className="flex shrink-0 items-center gap-space-sm whitespace-nowrap"
+      className="flex shrink-0 items-center gap-space-sm rounded-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container"
       aria-label="Exam Arena home"
     >
       <svg

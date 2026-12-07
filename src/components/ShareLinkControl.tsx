@@ -87,7 +87,7 @@ export default function ShareLinkControl({ path }: { path: string }) {
             readOnly
             value={shareUrl}
             onFocus={selectInput}
-            className="w-full min-w-0 truncate bg-transparent font-body-sm text-body-sm text-on-surface focus:outline-none"
+            className="w-full min-w-0 truncate rounded-sm bg-transparent font-body-sm text-body-sm text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container"
           />
         </div>
         <Button variant="primary" className="w-full shrink-0 sm:w-auto" onClick={copyShareLink}>

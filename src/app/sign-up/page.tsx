@@ -30,7 +30,11 @@ export default async function SignUpPage({
   return (
     <>
       <MinimalHeader />
-      <main className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center"
+      >
         <div className="w-full max-w-[1440px] mx-auto px-margin flex-1 flex flex-col items-center justify-center">
           <div className="relative w-full max-w-xl mx-auto py-space-xl flex flex-col items-center">
             <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-80 h-80 bg-primary/5 rounded-full blur-3xl pointer-events-none" />

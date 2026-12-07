@@ -65,7 +65,7 @@ export default async function Home() {
   return (
     <>
       <Header user={user ? { displayName: user.displayName } : null} />
-      <main className="w-full bg-surface pt-16">
+      <main id="main-content" tabIndex={-1} className="w-full bg-surface pt-16">
         <div className="mx-auto max-w-[1440px] px-space-md py-space-lg sm:px-margin">
           <div className="flex w-full flex-col">
             <QuizLobbyHero />

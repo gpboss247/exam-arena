@@ -148,7 +148,7 @@ function AvailableReview({
   return (
     <>
       <Header user={{ displayName }} />
-      <main className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]">
+      <main id="main-content" tabIndex={-1} className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]">
         <div className="w-full bg-secondary-container/40">
           <div className="mx-auto flex max-w-[1440px] items-center gap-space-sm px-space-md py-space-sm sm:px-margin">
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10">
@@ -222,7 +222,7 @@ function ReviewNotAvailable({ slug }: { slug: string }) {
   return (
     <>
       <MinimalHeader />
-      <main className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center">
+      <main id="main-content" tabIndex={-1} className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center">
         <div className="mx-auto flex w-full max-w-xl flex-col items-center px-space-md py-space-xl">
           <div className="w-full rounded-xl bg-surface-container-lowest p-space-xl text-center shadow-xl shadow-surface-dim/40">
             <div className="mx-auto mb-space-lg flex h-14 w-14 items-center justify-center rounded-full bg-secondary-container/60 text-primary">
@@ -265,7 +265,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
     return (
       <>
         <MinimalHeader />
-        <main className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center">
+        <main id="main-content" tabIndex={-1} className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center">
           <div className="w-full max-w-[1440px] mx-auto px-margin flex-1 flex flex-col items-center justify-center">
             <SignInRequired nextPath={`/quizzes/${slug}/review`} />
           </div>

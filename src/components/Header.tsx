@@ -35,9 +35,11 @@ function isActivePath(pathname: string, href: string) {
 }
 
 function navLinkClass(active: boolean) {
-  return active
-    ? "border-b-2 border-primary-container py-1 font-label-lg text-label-lg font-medium text-primary-container transition-colors"
-    : "border-b-2 border-transparent py-1 font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface";
+  return `rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container ${
+    active
+      ? "border-b-2 border-primary-container py-1 font-label-lg text-label-lg font-medium text-primary-container transition-colors"
+      : "border-b-2 border-transparent py-1 font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface"
+  }`;
 }
 
 export default function Header({ user }: { user: HeaderUser }) {
@@ -46,12 +48,18 @@ export default function Header({ user }: { user: HeaderUser }) {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-outline-variant/40 bg-surface-container-lowest/95 backdrop-blur-md">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface-container-lowest focus:px-space-md focus:py-space-sm focus:font-label-lg focus:text-label-lg focus:text-on-surface focus:outline-2 focus:outline-offset-2 focus:outline-primary-container"
+      >
+        Skip to main content
+      </a>
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-gutter px-space-md sm:px-margin">
         <div className="flex items-center gap-space-xl">
           <Logo />
 
           <nav
-            aria-label="Main"
+            aria-label="Main navigation"
             className="hidden items-center gap-space-lg md:flex"
           >
             {navLinks.map((link) => {
@@ -80,7 +88,7 @@ export default function Header({ user }: { user: HeaderUser }) {
                 <form action={signOut}>
                   <button
                     type="submit"
-                    className="font-label-md text-label-md text-on-surface-variant transition-colors hover:text-primary-container"
+                    className="rounded-sm font-label-md text-label-md text-on-surface-variant transition-colors hover:text-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container"
                   >
                     Sign out
                   </button>
@@ -97,7 +105,7 @@ export default function Header({ user }: { user: HeaderUser }) {
           ) : (
             <Link
               href="/sign-in"
-              className="inline-flex items-center justify-center rounded-[10px] bg-primary-container px-space-md py-2 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary"
+              className="inline-flex items-center justify-center rounded-[10px] bg-primary-container px-space-md py-2 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container"
             >
               Sign in
             </Link>
@@ -109,7 +117,7 @@ export default function Header({ user }: { user: HeaderUser }) {
             aria-expanded={menuOpen}
             aria-controls="compact-menu"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="flex h-10 w-10 items-center justify-center rounded-md text-on-surface transition-colors hover:bg-surface-container md:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-md text-on-surface transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container md:hidden"
           >
             {menuOpen ? (
               <IconClose className="h-5 w-5" />
@@ -123,7 +131,7 @@ export default function Header({ user }: { user: HeaderUser }) {
       {menuOpen && (
         <nav
           id="compact-menu"
-          aria-label="Compact"
+          aria-label="Mobile navigation"
           className="border-t border-outline-variant/40 bg-surface-container-lowest px-space-md py-space-sm md:hidden"
         >
           <ul className="flex flex-col">
@@ -135,7 +143,7 @@ export default function Header({ user }: { user: HeaderUser }) {
                     href={link.href}
                     aria-current={active ? "page" : undefined}
                     onClick={() => setMenuOpen(false)}
-                    className={`block rounded-md px-space-sm py-space-sm font-label-lg text-label-lg ${
+                    className={`block rounded-md px-space-sm py-space-sm font-label-lg text-label-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container ${
                       active
                         ? "bg-primary-fixed text-primary-container"
                         : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
@@ -151,7 +159,7 @@ export default function Header({ user }: { user: HeaderUser }) {
             <form action={signOut} className="mt-space-sm border-t border-outline-variant/40 pt-space-sm">
               <button
                 type="submit"
-                className="flex w-full items-center rounded-md px-space-sm py-space-sm text-left font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+                className="flex w-full items-center rounded-md px-space-sm py-space-sm text-left font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container"
               >
                 Sign out
               </button>
@@ -161,7 +169,7 @@ export default function Header({ user }: { user: HeaderUser }) {
               <Link
                 href="/sign-in"
                 onClick={() => setMenuOpen(false)}
-                className="flex w-full items-center rounded-md px-space-sm py-space-sm font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+                className="flex w-full items-center rounded-md px-space-sm py-space-sm font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container"
               >
                 Sign in
               </Link>

@@ -26,7 +26,11 @@ export default async function ResultsPage() {
     return (
       <>
         <MinimalHeader />
-        <main className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center"
+        >
           <div className="w-full max-w-[1440px] mx-auto px-margin flex-1 flex flex-col items-center justify-center">
             <SignInRequired nextPath="/results" />
           </div>
@@ -41,7 +45,11 @@ export default async function ResultsPage() {
   return (
     <>
       <Header user={{ displayName: user.displayName }} />
-      <main className="w-full pt-16 min-h-[calc(100vh-4rem)] bg-surface">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="w-full pt-16 min-h-[calc(100vh-4rem)] bg-surface"
+      >
         <div className="mx-auto max-w-[1440px] px-margin py-space-xl">
           <h1 className="font-headline-lg text-headline-lg text-on-surface">My Results</h1>
 

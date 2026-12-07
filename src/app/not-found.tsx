@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ButtonLink } from "@/components/Button";
+import Footer from "@/components/Footer";
 import { IconArrowLeft } from "@/components/icons";
 import MinimalHeader from "@/components/MinimalHeader";
 
@@ -14,7 +15,11 @@ export default function NotFound() {
   return (
     <>
       <MinimalHeader />
-      <main className="flex min-h-[calc(100vh-4rem)] w-full flex-col items-center justify-center bg-surface pt-16">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex min-h-[calc(100vh-4rem)] w-full flex-col items-center justify-center bg-surface pt-16"
+      >
         <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-margin">
           <div className="relative mx-auto flex w-full max-w-xl flex-col items-center py-space-xl">
             <div className="absolute -top-12 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
@@ -40,6 +45,7 @@ export default function NotFound() {
           </div>
         </div>
       </main>
+      <Footer />
     </>
   );
 }

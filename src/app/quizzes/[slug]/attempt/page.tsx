@@ -32,7 +32,11 @@ export default async function AttemptPage({ params }: { params: Promise<{ slug: 
     return (
       <>
         <MinimalHeader />
-        <main className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center"
+        >
           <div className="w-full max-w-[1440px] mx-auto px-margin flex-1 flex flex-col items-center justify-center">
             <SignInRequired nextPath={`/quizzes/${slug}/attempt`} />
           </div>

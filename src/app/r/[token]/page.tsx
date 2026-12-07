@@ -81,7 +81,7 @@ export default async function SharedResultPage({ params }: { params: Promise<{ t
   return (
     <>
       <MinimalHeader />
-      <main className="flex min-h-[calc(100vh-4rem)] w-full flex-col bg-surface pt-16">
+      <main id="main-content" tabIndex={-1} className="flex min-h-[calc(100vh-4rem)] w-full flex-col bg-surface pt-16">
         <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-space-md py-space-xl">
           <div className="mb-space-lg flex items-center gap-space-xs rounded-full bg-surface-container-high px-space-md py-1.5 shadow-sm">
             <IconShieldCheck className="h-[18px] w-[18px] text-primary" />

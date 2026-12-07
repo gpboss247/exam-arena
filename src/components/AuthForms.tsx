@@ -9,7 +9,7 @@ import { signIn, signUp, type AuthActionState } from "@/server/auth/actions";
 export const initialAuthState: AuthActionState = {};
 
 const inputClasses =
-  "w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md py-2.5 font-body-md text-body-md text-on-surface transition-colors focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30";
+  "w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md py-2.5 font-body-md text-body-md text-on-surface transition-colors focus:border-primary-container focus-visible:border-primary-container focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-1 focus-visible:ring-offset-surface-container-lowest";
 
 const labelClasses = "block font-label-lg text-label-lg text-on-surface mb-space-xs";
 
@@ -90,7 +90,7 @@ export function SignInForm({ next }: { next: string }) {
         Don&apos;t have an account?{" "}
         <Link
           href={`/sign-up?next=${encodeURIComponent(next)}`}
-          className="font-label-lg text-label-lg text-primary-container hover:underline"
+          className="font-label-lg text-label-lg text-primary-container rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container"
         >
           Sign up
         </Link>
@@ -174,7 +174,7 @@ export function SignUpForm({ next }: { next: string }) {
         Already have an account?{" "}
         <Link
           href={`/sign-in?next=${encodeURIComponent(next)}`}
-          className="font-label-lg text-label-lg text-primary-container hover:underline"
+          className="font-label-lg text-label-lg text-primary-container rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container"
         >
           Sign in
         </Link>

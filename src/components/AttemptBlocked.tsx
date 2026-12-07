@@ -22,7 +22,7 @@ export default function AttemptBlocked({
   return (
     <>
       <Header user={{ displayName }} />
-      <main className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]">
+      <main id="main-content" tabIndex={-1} className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]">
         <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center px-margin py-space-xl">
           <div className="relative w-full max-w-xl mx-auto py-space-xl flex flex-col items-center">
             <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-80 h-80 bg-primary/5 rounded-full blur-3xl pointer-events-none" />

@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import type { RefObject } from "react";
 
 import { Button } from "@/components/Button";
 import {
   IconArrowLeft,
   IconArrowRight,
+  IconCircleCheck,
   IconClock,
   IconInfo,
   IconShieldCheck,
@@ -139,6 +141,9 @@ export default function ExamScreen({
   const [autoSubmitting, setAutoSubmitting] = useState(false);
   const [submitNotice, setSubmitNotice] = useState<SubmitNotice>(null);
   const [isSubmitting, startSubmitTransition] = useTransition();
+  // Screen-reader announcements for the time thresholds (Part C1). Only
+  // "5 minutes remaining" and "1 minute remaining" are ever set here.
+  const [timeAnnouncement, setTimeAnnouncement] = useState("");
 
   // The deadline is anchored once on mount and never reset on later renders.
   const deadlineRef = useRef<number | null>(null);
@@ -155,6 +160,13 @@ export default function ExamScreen({
   // Makes the automatic submit happen at most once. A failed one is retried by
   // the explicit "Try again" button, which is not gated by this ref.
   const autoSubmitStartedRef = useRef(false);
+  // Each time threshold is announced at most once per page load.
+  const announcedFiveRef = useRef(false);
+  const announcedOneRef = useRef(false);
+  // The question heading that receives focus after Previous, Next or an indicator.
+  const questionHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  // The "Submit Quiz" button that opened the dialog, so focus can return to it.
+  const submitButtonRef = useRef<HTMLButtonElement | null>(null);
 
   // Keeps answersRef equal to the committed answer state after every render
   // (including answers restored from localStorage). Reads only state and writes
@@ -298,6 +310,39 @@ export default function ExamScreen({
     };
   }, [attemptId, questions]);
 
+  /**
+   * Announce the time thresholds once each, after any render where the value
+   * changed. Only the nearest un-announced threshold is announced, so a page
+   * that loads already past one of them speaks only that one. Reads and writes
+   * only announcement refs and the announcement string: the timer, the answer
+   * state and the submission are untouched.
+   */
+  useEffect(() => {
+    let next: string | null = null;
+
+    if (remaining <= 60 && !announcedOneRef.current) {
+      announcedOneRef.current = true;
+      announcedFiveRef.current = true;
+      if (remaining > 0) {
+        next = "1 minute remaining";
+      }
+    } else if (remaining <= 300 && !announcedFiveRef.current) {
+      next = "5 minutes remaining";
+    }
+
+    if (next === null) {
+      return;
+    }
+
+    // Set after a microtask so no state update runs synchronously in this body.
+    queueMicrotask(() => {
+      if (next === "5 minutes remaining") {
+        announcedFiveRef.current = true;
+      }
+      setTimeAnnouncement(next);
+    });
+  }, [remaining]);
+
   const total = questions.length;
   const answeredCount = questions.filter((question) => answers[question.id] !== undefined).length;
   const unansweredCount = total - answeredCount;
@@ -327,17 +372,52 @@ export default function ExamScreen({
     writeAnswers(attemptId, next);
   };
 
+  /** Move focus to the new question heading, once, after the update commits. */
+  const focusQuestionHeadingAfterUpdate = () => {
+    window.requestAnimationFrame(() => {
+      questionHeadingRef.current?.focus();
+    });
+  };
+
   const goToQuestion = (index: number) => {
     if (locked) {
       return;
     }
     setCurrentIndex(Math.min(Math.max(index, 0), Math.max(total - 1, 0)));
-    // Bring the new question into view on small screens.
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    focusQuestionHeadingAfterUpdate();
+    // Bring the new question into view on small screens. Reduced-motion users
+    // get an instant jump instead of a smooth scroll.
+    const reduceMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+  };
+
+  /**
+   * Indicator clicks move keyboard focus to the question heading (Part C2), but
+   * only when the question actually changes, and respect the locked state.
+   */
+  const onIndicatorClick = (index: number) => {
+    if (locked || index === currentIndex) {
+      return;
+    }
+    goToQuestion(index);
   };
 
   const openSubmitDialog = () => {
     dialogRef.current?.showModal();
+  };
+
+  /**
+   * When the dialog closes, put focus back on the button that opened it, so
+   * keyboard users do not land at the top of the page. The automatic-submit
+   * path closes the dialog itself and announces through the status region.
+   */
+  const handleDialogClose = () => {
+    if (autoSubmitting) {
+      return;
+    }
+    submitButtonRef.current?.focus();
   };
 
   const signInHref = `/sign-in?next=${encodeURIComponent(`/quizzes/${slug}/attempt`)}`;
@@ -346,7 +426,7 @@ export default function ExamScreen({
     <div className="flex min-h-screen flex-col bg-navy">
       <ExamHeader title={title} remaining={remaining} isUrgent={isUrgent} displayName={displayName} />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         <section className="w-full bg-navy px-space-md py-space-lg text-white sm:px-margin sm:py-space-xl">
           <div className="mx-auto flex w-full max-w-[1020px] flex-col gap-space-lg">
             <div className="flex w-full flex-col justify-between gap-space-md rounded-xl bg-deep-navy p-space-md shadow-sm md:flex-row md:items-center">
@@ -359,14 +439,16 @@ export default function ExamScreen({
                   <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary-fixed-dim">
                     {locked ? "Session ended" : "Assessment in Session"}
                   </span>
-                  <span className="truncate font-title-md text-title-md font-semibold text-white">
+                  <h1 className="truncate font-title-md text-title-md font-semibold text-white">
                     {title}
-                  </span>
+                  </h1>
                 </div>
               </div>
 
               <div
-                className={`flex items-center gap-space-xs rounded-full border px-space-md py-1 transition-colors duration-300 ${
+                role="timer"
+                aria-label="Time remaining"
+                className={`flex items-center gap-space-xs rounded-full border px-space-md py-1 transition-colors duration-300 motion-reduce:transition-none ${
                   isUrgent
                     ? "border-danger/50 bg-danger/15 text-white"
                     : "border-warning/40 bg-warning/15 text-warning"
@@ -403,7 +485,7 @@ export default function ExamScreen({
 
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-navy">
                 <div
-                  className="h-full rounded-full bg-info transition-all duration-500 ease-out"
+                  className="h-full rounded-full bg-info transition-all duration-500 ease-out motion-reduce:transition-none"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
@@ -422,11 +504,11 @@ export default function ExamScreen({
                       <button
                         key={question.id}
                         type="button"
-                        onClick={() => goToQuestion(index)}
+                        onClick={() => onIndicatorClick(index)}
                         aria-label={label}
-                        aria-current={current ? "true" : undefined}
+                        aria-current={current ? "step" : undefined}
                         disabled={locked}
-                        className={`flex h-8 w-8 items-center justify-center rounded-lg font-label-md text-label-md transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
+                        className={`flex h-8 w-8 items-center justify-center rounded-lg font-label-md text-label-md transition-all motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fixed-dim disabled:cursor-not-allowed disabled:opacity-60 ${
                           current
                             ? "border-2 border-primary-container bg-navy font-bold text-white ring-2 ring-primary-container/40"
                             : answered
@@ -434,7 +516,7 @@ export default function ExamScreen({
                               : "border border-outline-variant/40 bg-deep-navy text-secondary-fixed-dim hover:border-outline-variant"
                         }`}
                       >
-                        {index + 1}
+                        {answered ? <IconCircleCheck className="h-4 w-4" /> : index + 1}
                       </button>
                     );
                   })}
@@ -464,6 +546,7 @@ export default function ExamScreen({
                 selectedOptionId={selectedOptionId}
                 disabled={locked}
                 onSelect={selectAnswer}
+                headingRef={questionHeadingRef}
               />
             ) : null}
 
@@ -501,7 +584,7 @@ export default function ExamScreen({
                 type="button"
                 onClick={() => goToQuestion(currentIndex - 1)}
                 disabled={locked || currentIndex === 0}
-                className="inline-flex items-center justify-center gap-space-xs rounded-lg border border-outline-variant/50 bg-transparent px-space-lg py-3 font-label-lg text-label-lg whitespace-nowrap text-secondary-fixed-dim transition-all hover:border-secondary-fixed-dim hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-space-xs rounded-lg border border-outline-variant/50 bg-transparent px-space-lg py-3 font-label-lg text-label-lg whitespace-nowrap text-secondary-fixed-dim transition-all hover:border-secondary-fixed-dim hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fixed-dim disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <IconArrowLeft className="h-5 w-5" />
                 <span>Previous</span>
@@ -510,9 +593,10 @@ export default function ExamScreen({
               <div className="flex items-center gap-space-md">
                 <button
                   type="button"
+                  ref={submitButtonRef}
                   onClick={openSubmitDialog}
                   disabled={locked}
-                  className="inline-flex items-center justify-center gap-space-xs rounded-lg border border-info/40 bg-transparent px-space-lg py-3 font-label-lg text-label-lg whitespace-nowrap text-tertiary-fixed-dim transition-all hover:border-info hover:bg-info/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-space-xs rounded-lg border border-info/40 bg-transparent px-space-lg py-3 font-label-lg text-label-lg whitespace-nowrap text-tertiary-fixed-dim transition-all hover:border-info hover:bg-info/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fixed-dim disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <IconShieldCheck className="h-[18px] w-[18px]" />
                   <span>Submit Quiz</span>
@@ -522,7 +606,7 @@ export default function ExamScreen({
                   type="button"
                   onClick={() => goToQuestion(currentIndex + 1)}
                   disabled={locked || isLastQuestion}
-                  className="inline-flex items-center justify-center gap-space-xs rounded-lg bg-primary-container px-space-xl py-3 font-label-lg text-label-lg font-semibold whitespace-nowrap text-white shadow-md transition-all hover:bg-primary active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-space-xs rounded-lg bg-primary-container px-space-xl py-3 font-label-lg text-label-lg font-semibold whitespace-nowrap text-white shadow-md transition-all hover:bg-primary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fixed-dim disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <span>Next</span>
                   <IconArrowRight className="h-5 w-5" />
@@ -539,7 +623,10 @@ export default function ExamScreen({
                   <p className="font-body-sm text-body-sm">
                     Your session has ended. Sign in again to submit. Your answers are saved in this
                     browser.{" "}
-                    <Link href={signInHref} className="font-semibold underline">
+                    <Link
+                      href={signInHref}
+                      className="rounded-sm font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fixed-dim"
+                    >
                       Sign in
                     </Link>
                   </p>
@@ -558,7 +645,7 @@ export default function ExamScreen({
                       variant="secondary"
                       onClick={performSubmit}
                       disabled={isSubmitting}
-                      className="self-start"
+                      className="self-start focus-visible:outline-primary-fixed-dim"
                     >
                       Try again
                     </Button>
@@ -570,6 +657,10 @@ export default function ExamScreen({
         </section>
       </main>
 
+      <p className="sr-only" aria-live="polite">
+        {timeAnnouncement}
+      </p>
+
       <footer className="bg-surface-container-low py-space-md">
         <div className="mx-auto max-w-[1440px] px-margin text-center font-body-sm text-body-sm text-on-surface-variant">
           © 2026 Exam Arena. All rights reserved.
@@ -579,6 +670,7 @@ export default function ExamScreen({
       <dialog
         ref={dialogRef}
         aria-labelledby="submit-modal-title"
+        onClose={handleDialogClose}
         className="m-0 h-full max-h-none w-full max-w-none border-0 bg-transparent p-4 backdrop:bg-navy/75 backdrop:backdrop-blur-sm"
       >
         <div className="mx-auto flex min-h-full max-w-md items-center justify-center">
@@ -619,10 +711,20 @@ export default function ExamScreen({
             </p>
 
             <div className="flex items-center gap-3 pt-1">
-              <Button variant="secondary" onClick={closeDialog} disabled={isSubmitting} className="flex-1">
+              <Button
+                variant="secondary"
+                onClick={closeDialog}
+                disabled={isSubmitting}
+                className="flex-1 focus-visible:outline-primary-container"
+              >
                 Continue Exam
               </Button>
-              <Button variant="primary" onClick={performSubmit} disabled={isSubmitting} className="flex-1">
+              <Button
+                variant="primary"
+                onClick={performSubmit}
+                disabled={isSubmitting}
+                className="flex-1 focus-visible:outline-primary-container focus-visible:outline-offset-2"
+              >
                 {isSubmitting ? "Submitting…" : "Submit Quiz"}
               </Button>
             </div>
@@ -657,6 +759,8 @@ function ExamHeader({
 
         <div className="flex items-center gap-space-md">
           <div
+            role="timer"
+            aria-label="Time remaining"
             className={`flex items-center gap-space-xs rounded-full px-space-md py-1 ${
               isUrgent ? "bg-danger/20 text-white" : "bg-secondary-container text-on-secondary-container"
             }`}
@@ -691,6 +795,7 @@ function QuestionCard({
   selectedOptionId,
   disabled,
   onSelect,
+  headingRef,
 }: {
   question: ExamQuestion;
   questionNumber: number;
@@ -698,8 +803,10 @@ function QuestionCard({
   selectedOptionId: string | undefined;
   disabled: boolean;
   onSelect: (questionId: string, optionId: string) => void;
+  headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const groupName = `question-${question.id}`;
+  const headingId = `question-${question.id}-text`;
 
   return (
     <div className="flex w-full flex-col gap-space-lg rounded-2xl bg-surface-container-lowest p-6 text-on-surface shadow-[0_8px_30px_rgba(0,0,0,0.28)] sm:p-8">
@@ -710,14 +817,19 @@ function QuestionCard({
           </span>
           <span className="font-label-sm text-label-sm text-on-surface-variant">Single answer</span>
         </div>
-        <h2 className="font-headline-sm text-headline-sm font-semibold leading-relaxed text-on-surface">
+        <h2
+          ref={headingRef}
+          id={headingId}
+          tabIndex={-1}
+          className="font-headline-sm text-headline-sm font-semibold leading-relaxed text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container"
+        >
           {question.text}
         </h2>
       </div>
 
       <fieldset
         role="radiogroup"
-        aria-label={`Question ${questionNumber} answer choices`}
+        aria-labelledby={headingId}
         className="flex flex-col gap-space-md"
       >
         {question.options.map((option, index) => {
@@ -728,7 +840,7 @@ function QuestionCard({
             <label
               key={option.id}
               data-selected={selected ? "true" : "false"}
-              className="group relative flex min-h-answer cursor-pointer items-center justify-between gap-space-md rounded-xl border border-surface-container-highest bg-surface px-space-md py-3 transition-all hover:border-outline-variant hover:bg-surface-container-low data-[selected=true]:border-primary-container data-[selected=true]:bg-primary-fixed/40 data-[selected=true]:ring-1 data-[selected=true]:ring-primary-container/30 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-70 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-container has-[:focus-visible]:ring-offset-2"
+              className="group relative flex min-h-answer cursor-pointer items-center justify-between gap-space-md rounded-xl border border-surface-container-highest bg-surface px-space-md py-3 transition-all motion-reduce:transition-none hover:border-outline-variant hover:bg-surface-container-low data-[selected=true]:border-primary-container data-[selected=true]:bg-primary-fixed/40 data-[selected=true]:ring-1 data-[selected=true]:ring-primary-container/30 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-70 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-container has-[:focus-visible]:ring-offset-2"
             >
               <input
                 type="radio"
