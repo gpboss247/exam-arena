@@ -23,18 +23,18 @@ export default function AttemptBlocked({
     <>
       <Header user={{ displayName }} />
       <main id="main-content" tabIndex={-1} className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center px-margin py-space-xl">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center px-space-md py-space-xl sm:px-margin">
           <div className="relative w-full max-w-xl mx-auto py-space-xl flex flex-col items-center">
             <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-80 h-80 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="relative w-full bg-surface-container-lowest rounded-xl shadow-xl shadow-surface-dim/40 p-space-xl flex flex-col items-center text-center">
+            <div className="relative w-full bg-surface-container-lowest rounded-xl shadow-xl shadow-surface-dim/40 p-space-lg sm:p-space-xl flex flex-col items-center text-center">
               <div className="w-16 h-16 rounded-full bg-danger/10 flex items-center justify-center mb-space-lg shadow-sm">
                 <div className="w-11 h-11 rounded-full bg-surface-container-lowest flex items-center justify-center shadow-inner">
                   <IconLock className="h-6 w-6 text-danger" />
                 </div>
               </div>
 
-              <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant mb-space-md">
+              <span className="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant mb-space-md sm:font-label-sm sm:text-label-sm">
                 Attempt Limit Reached
               </span>
 
@@ -42,7 +42,7 @@ export default function AttemptBlocked({
                 {quizTitle}
               </span>
 
-              <h1 className="mt-1 mb-space-sm font-headline-lg text-headline-lg font-semibold tracking-tight text-on-surface">
+              <h1 className="mt-1 mb-space-sm font-headline-lg-mobile text-headline-lg-mobile font-semibold tracking-tight sm:font-headline-lg sm:text-headline-lg text-on-surface">
                 You&apos;ve already completed this quiz.
               </h1>
 
@@ -72,7 +72,7 @@ export default function AttemptBlocked({
                 </ButtonLink>
               </div>
 
-              <p className="font-label-sm text-label-sm text-on-surface-variant">
+              <p className="font-label-md text-label-md text-on-surface-variant sm:font-label-sm sm:text-label-sm">
                 Recorded on the server. {" "}
                 <Link href={`/quizzes/${slug}`} className="text-primary-container hover:underline">
                   Quiz overview

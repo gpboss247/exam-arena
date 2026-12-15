@@ -20,12 +20,12 @@ export default function NotFound() {
         tabIndex={-1}
         className="flex min-h-[calc(100vh-4rem)] w-full flex-col items-center justify-center bg-surface pt-16"
       >
-        <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-margin">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-space-md sm:px-margin">
           <div className="relative mx-auto flex w-full max-w-xl flex-col items-center py-space-xl">
             <div className="absolute -top-12 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
 
-            <div className="relative flex w-full flex-col items-center rounded-xl bg-surface-container-lowest p-space-xl text-center shadow-xl shadow-surface-dim/40">
-              <span className="mb-space-xs font-label-sm text-label-sm uppercase tracking-wider text-secondary">
+            <div className="relative flex w-full flex-col items-center rounded-xl bg-surface-container-lowest p-space-lg text-center sm:p-space-xl shadow-xl shadow-surface-dim/40">
+              <span className="mb-space-xs font-label-md text-label-md uppercase tracking-wider text-secondary sm:font-label-sm sm:text-label-sm">
                 Assessment Not Found
               </span>
 

@@ -6,11 +6,11 @@ export default function Footer() {
           <p className="font-label-lg text-label-lg text-on-surface">
             Challenge yourself. Prove your knowledge.
           </p>
-          <p className="font-label-sm text-label-sm text-on-surface-variant">
+          <p className="font-label-md text-label-md text-on-surface-variant sm:font-label-sm sm:text-label-sm">
             © 2026 Exam Arena. All rights reserved.
           </p>
         </div>
-        <p className="text-center font-body-sm text-body-sm text-on-surface-variant sm:text-right">
+        <p className="text-center font-body-md text-body-md text-on-surface-variant sm:font-body-sm sm:text-body-sm sm:text-right">
           Focused practice. Fair assessment. Results worth sharing.
         </p>
       </div>

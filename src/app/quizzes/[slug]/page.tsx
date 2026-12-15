@@ -80,18 +80,20 @@ export default async function QuizOverviewPage({
     <>
       <Header user={user ? { displayName: user.displayName } : null} />
       <main id="main-content" tabIndex={-1} className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-space-lg px-margin py-space-xl">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-space-lg px-space-md py-space-xl sm:px-margin">
           <nav
             aria-label="Breadcrumb"
-            className="flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant"
+            className="flex min-w-0 items-center gap-space-xs font-label-md text-label-md text-on-surface-variant"
           >
-            <Link href="/#quizzes" className="whitespace-nowrap transition-colors hover:text-primary">
+            <Link href="/#quizzes" className="shrink-0 whitespace-nowrap transition-colors hover:text-primary">
               Explore Quizzes
             </Link>
-            <span aria-hidden="true" className="text-outline-variant">
+            <span aria-hidden="true" className="shrink-0 text-outline-variant">
               /
             </span>
-            <span className="whitespace-nowrap font-semibold text-on-surface">{quiz.title}</span>
+            <span className="min-w-0 truncate font-semibold text-on-surface" title={quiz.title}>
+              {quiz.title}
+            </span>
           </nav>
 
           <section className="relative w-full overflow-hidden rounded-xl bg-on-secondary-fixed text-white shadow-xl">
@@ -106,7 +108,7 @@ export default async function QuizOverviewPage({
 
             <div className="relative z-10 flex flex-col gap-space-xl p-space-xl md:p-12">
               <div className="flex flex-wrap items-center justify-between gap-space-md">
-                <span className="font-label-sm text-label-sm font-semibold uppercase tracking-widest text-primary-fixed-dim">
+                <span className="font-label-md text-label-md font-semibold uppercase tracking-widest text-primary-fixed-dim sm:font-label-sm sm:text-label-sm">
                   {quiz.category} Assessment
                 </span>
                 <Badge status={badgeFor(quiz)} />
@@ -146,7 +148,7 @@ export default async function QuizOverviewPage({
               <p className="font-body-md text-body-md font-medium text-on-surface">
                 Correct answers are revealed only after the quiz closes.
               </p>
-              <span className="whitespace-nowrap font-label-sm text-label-sm uppercase tracking-wide text-on-surface-variant">
+              <span className="font-label-md text-label-md uppercase tracking-wide text-on-surface-variant sm:font-label-sm sm:text-label-sm">
                 Evaluation policy
               </span>
             </div>
@@ -154,14 +156,14 @@ export default async function QuizOverviewPage({
 
           <div className="grid grid-cols-1 items-start gap-space-lg lg:grid-cols-12">
             <div className="flex flex-col gap-space-md lg:col-span-8">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-space-sm">
-                  <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-primary-container" />
+              <div className="flex items-center justify-between gap-space-sm">
+                <div className="flex min-w-0 items-center gap-space-sm">
+                  <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-primary-container" />
                   <h2 className="font-sora text-headline-sm font-semibold text-on-surface">
                     Official Assessment Rules
                   </h2>
                 </div>
-                <span className="font-label-md text-label-md text-on-surface-variant">
+                <span className="shrink-0 font-label-md text-label-md text-on-surface-variant">
                   {RULES.length} requirements
                 </span>
               </div>
@@ -210,7 +212,7 @@ export default async function QuizOverviewPage({
                 {actions.notice ? (
                   <p
                     role="status"
-                    className="rounded-lg border border-danger/30 bg-danger/5 px-space-md py-2.5 font-body-sm text-body-sm text-danger-strong"
+                    className="rounded-lg border border-danger/30 bg-danger/5 px-space-md py-2.5 font-body-md text-body-md text-danger-strong sm:font-body-sm sm:text-body-sm"
                   >
                     {actions.notice}
                   </p>
@@ -219,7 +221,7 @@ export default async function QuizOverviewPage({
                   <IconArrowLeft className="h-[18px] w-[18px] shrink-0" />
                   <span className="whitespace-nowrap">Back to Quizzes</span>
                 </ButtonLink>
-                <p className="flex items-start gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
+                <p className="flex items-start gap-space-xs font-body-md text-body-md text-on-surface-variant sm:font-body-sm sm:text-body-sm">
                   <IconClock className="mt-0.5 h-4 w-4 shrink-0" />
                   Starting this quiz begins your {timeLimit} timer immediately.
                 </p>
@@ -245,19 +247,19 @@ function Metric({
   amber?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-space-md rounded-lg bg-surface-container-lowest/10 p-space-md shadow-sm">
+    <div className="flex flex-col gap-space-sm rounded-lg bg-surface-container-lowest/10 p-space-md shadow-sm md:flex-row md:items-center md:gap-space-md">
       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest/15 text-primary-fixed">
         <Icon className="h-6 w-6" />
       </div>
       <div className="flex min-w-0 flex-col">
         <span
-          className={`whitespace-nowrap font-label-sm text-label-sm uppercase tracking-wider ${
+          className={`font-label-md text-label-md uppercase tracking-wider sm:font-label-sm sm:text-label-sm ${
             amber ? "font-semibold text-warning" : "text-secondary-fixed-dim"
           }`}
         >
           {label}
         </span>
-        <span className="whitespace-nowrap font-sora text-title-md font-bold tabular-nums text-white">
+        <span className="break-words font-sora text-title-md font-bold tabular-nums text-white">
           {value}
         </span>
       </div>

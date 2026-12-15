@@ -31,7 +31,7 @@ export default async function ResultsPage() {
           tabIndex={-1}
           className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center"
         >
-          <div className="w-full max-w-[1440px] mx-auto px-margin flex-1 flex flex-col items-center justify-center">
+          <div className="w-full max-w-[1440px] mx-auto px-space-md sm:px-margin flex-1 flex flex-col items-center justify-center">
             <SignInRequired nextPath="/results" />
           </div>
         </main>
@@ -50,7 +50,7 @@ export default async function ResultsPage() {
         tabIndex={-1}
         className="w-full pt-16 min-h-[calc(100vh-4rem)] bg-surface"
       >
-        <div className="mx-auto max-w-[1440px] px-margin py-space-xl">
+        <div className="mx-auto max-w-[1440px] px-space-md py-space-xl sm:px-margin">
           <h1 className="font-headline-lg text-headline-lg text-on-surface">My Results</h1>
 
           {results.length === 0 ? (
@@ -63,14 +63,14 @@ export default async function ResultsPage() {
               </ButtonLink>
             </>
           ) : (
-            <ul className="mt-space-lg grid grid-cols-1 gap-space-lg md:grid-cols-2 xl:grid-cols-3">
+            <ul className="mt-space-lg grid grid-cols-1 gap-space-md sm:gap-space-lg md:grid-cols-2 xl:grid-cols-3">
               {results.map((result) => (
                 <li
                   key={result.slug}
-                  className="flex flex-col justify-between gap-space-lg rounded-xl border border-navy/[0.08] bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-300 hover:shadow-xl sm:p-space-xl"
+                  className="flex flex-col justify-between gap-space-lg rounded-xl border border-navy/[0.08] bg-surface-container-lowest p-space-md shadow-sm transition-all duration-300 hover:shadow-xl sm:p-space-xl"
                 >
                   <div className="flex flex-col gap-space-xs">
-                    <h2 className="font-title-md text-title-md font-semibold text-on-surface">
+                    <h2 className="break-words font-title-md text-title-md font-semibold text-on-surface">
                       {result.title}
                     </h2>
                     <p className="font-headline-lg text-headline-lg font-bold tabular-nums text-on-secondary-fixed">

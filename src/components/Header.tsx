@@ -88,7 +88,7 @@ export default function Header({ user }: { user: HeaderUser }) {
                 <form action={signOut}>
                   <button
                     type="submit"
-                    className="rounded-sm font-label-md text-label-md text-on-surface-variant transition-colors hover:text-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container"
+                    className="rounded-sm font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container"
                   >
                     Sign out
                   </button>
@@ -105,7 +105,7 @@ export default function Header({ user }: { user: HeaderUser }) {
           ) : (
             <Link
               href="/sign-in"
-              className="inline-flex items-center justify-center rounded-[10px] bg-primary-container px-space-md py-2 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container"
+              className="inline-flex items-center justify-center rounded-[10px] bg-primary-container px-space-md min-h-11 sm:min-h-0 sm:py-2 font-label-lg text-label-lg text-on-primary transition-colors hover:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container"
             >
               Sign in
             </Link>
@@ -117,7 +117,7 @@ export default function Header({ user }: { user: HeaderUser }) {
             aria-expanded={menuOpen}
             aria-controls="compact-menu"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="flex h-10 w-10 items-center justify-center rounded-md text-on-surface transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container md:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-md text-on-surface transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container md:hidden"
           >
             {menuOpen ? (
               <IconClose className="h-5 w-5" />

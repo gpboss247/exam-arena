@@ -15,7 +15,7 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const baseClasses =
-  "inline-flex items-center justify-center gap-space-sm rounded-[10px] px-space-lg py-3 font-label-lg text-label-lg whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container";
+  "inline-flex min-h-11 items-center justify-center gap-space-sm rounded-[10px] px-space-lg font-label-lg text-label-lg whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-container sm:py-3";
 
 function classNames(...values: Array<string | false | undefined>) {
   return values.filter(Boolean).join(" ");

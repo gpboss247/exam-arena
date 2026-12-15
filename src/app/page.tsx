@@ -111,52 +111,57 @@ function HexPattern() {
 
 function QuizLobbyHero() {
   return (
-    <section className="relative overflow-hidden rounded-xl bg-on-secondary-fixed text-on-primary shadow-xl p-space-xl lg:p-14">
-      <div className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-primary-container/25 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-32 right-1/4 h-80 w-80 rounded-full bg-tertiary-container/20 blur-3xl" />
+    <section className="relative overflow-hidden rounded-xl bg-on-secondary-fixed p-space-xl text-on-primary shadow-xl lg:p-14">
+      <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-primary-container/25 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-1/4 h-80 w-80 rounded-full bg-tertiary-container/20 blur-3xl" />
 
-      <div className="pointer-events-none absolute top-0 right-0 flex h-full w-full items-center justify-center overflow-hidden md:w-1/2">
-        <HexPattern />
-
-        <div className="relative z-10 hidden w-60 flex-col gap-space-xs rounded-xl border border-primary-container/30 bg-on-secondary-fixed/80 p-space-md shadow-xl backdrop-blur-md sm:flex">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <IconClock className="h-[18px] w-[18px] shrink-0 text-warning" />
-              <span className="whitespace-nowrap font-label-sm text-label-sm uppercase tracking-wider text-primary-fixed-dim">
-                Time Limit
-              </span>
-            </div>
-            <span className="h-2 w-2 shrink-0 rounded-full bg-primary-container" />
-          </div>
-          <div className="my-1 font-sora text-headline-lg font-bold tracking-tight text-white tabular-nums">
-            15:00
-          </div>
-          <div className="flex items-center justify-between gap-2 border-t border-outline-variant/20 pt-1 whitespace-nowrap">
-            <span className="whitespace-nowrap font-label-sm text-label-sm uppercase tracking-wider text-secondary-fixed-dim">
-              Example Quiz
-            </span>
-            <span className="whitespace-nowrap font-label-sm text-label-sm uppercase tracking-wider text-secondary-fixed-dim">
-              10 Questions
-            </span>
+      {/* From lg the hero is a two-column grid: copy left, preview panel right.
+          Below lg the panel is no longer positioned over the copy. */}
+      <div className="relative z-10 grid grid-cols-1 items-center gap-space-xl lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-space-xl">
+        <div className="flex max-w-2xl flex-col items-start gap-space-md">
+          <span className="inline-block whitespace-nowrap font-label-md text-label-md uppercase tracking-widest text-primary-fixed-dim sm:font-label-sm sm:text-label-sm">
+            Assessment Platform
+          </span>
+          <h1 className="font-sora text-display-lg-mobile font-bold tracking-[-0.02em] text-on-primary sm:text-display-lg">
+            Your next challenge starts here.
+          </h1>
+          <p className="max-w-xl font-body-lg text-body-lg text-secondary-fixed-dim">
+            Sharpen your knowledge, practise under pressure and see what you can achieve.
+          </p>
+          <div className="pt-space-sm">
+            <ButtonLink href="#quizzes">
+              <span className="leading-none">Explore Quizzes</span>
+              <IconArrowRight className="h-[18px] w-[18px] shrink-0" />
+            </ButtonLink>
           </div>
         </div>
-      </div>
 
-      <div className="relative z-10 flex max-w-2xl flex-col items-start gap-space-md">
-        <span className="inline-block whitespace-nowrap font-label-sm text-label-sm uppercase tracking-widest text-primary-fixed-dim">
-          Assessment Platform
-        </span>
-        <h1 className="font-sora text-display-lg-mobile font-bold tracking-[-0.02em] text-on-primary sm:text-display-lg">
-          Your next challenge starts here.
-        </h1>
-        <p className="max-w-xl font-body-lg text-body-lg text-secondary-fixed-dim">
-          Sharpen your knowledge, practise under pressure and see what you can achieve.
-        </p>
-        <div className="pt-space-sm">
-          <ButtonLink href="#quizzes">
-            <span className="leading-none">Explore Quizzes</span>
-            <IconArrowRight className="h-[18px] w-[18px] shrink-0" />
-          </ButtonLink>
+        {/* In-flow preview panel: hidden below sm, stacked under the copy from
+            sm to lg, and beside the copy from lg up. Never overlays text. */}
+        <div className="pointer-events-none relative hidden w-full items-center justify-center sm:flex lg:w-60">
+          <HexPattern />
+          <div className="relative z-10 hidden w-full max-w-xs flex-col gap-space-xs rounded-xl border border-primary-container/30 bg-on-secondary-fixed/80 p-space-md shadow-xl backdrop-blur-md md:w-60">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 whitespace-nowrap">
+                <IconClock className="h-[18px] w-[18px] shrink-0 text-warning" />
+                <span className="whitespace-nowrap font-label-md text-label-md uppercase tracking-wider text-primary-fixed-dim sm:font-label-sm sm:text-label-sm">
+                  Time Limit
+                </span>
+              </div>
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-primary-container" />
+            </div>
+            <div className="my-1 font-sora text-headline-lg font-bold tracking-tight text-white tabular-nums">
+              15:00
+            </div>
+            <div className="flex items-center justify-between gap-2 border-t border-outline-variant/20 pt-1 whitespace-nowrap">
+              <span className="whitespace-nowrap font-label-md text-label-md uppercase tracking-wider text-secondary-fixed-dim sm:font-label-sm sm:text-label-sm">
+                Example Quiz
+              </span>
+              <span className="whitespace-nowrap font-label-md text-label-md uppercase tracking-wider text-secondary-fixed-dim sm:font-label-sm sm:text-label-sm">
+                10 Questions
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -189,7 +194,7 @@ function AvailableQuizzes({ quizzes }: { quizzes: QuizSummary[] }) {
               <div className="flex flex-col gap-space-md">
                 <div className="flex items-center justify-between gap-space-sm">
                   <Badge status={badgeFor(quiz)} />
-                  <span className="whitespace-nowrap font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
+                  <span className="min-w-0 truncate text-right whitespace-nowrap font-label-md text-label-md uppercase tracking-wider text-on-surface-variant sm:font-label-sm sm:text-label-sm">
                     {indexLabel}
                   </span>
                 </div>
@@ -226,7 +231,7 @@ function AvailableQuizzes({ quizzes }: { quizzes: QuizSummary[] }) {
                     <button
                       type="button"
                       disabled
-                      className="inline-flex w-full items-center justify-center gap-space-sm rounded-[10px] bg-surface-container-high px-space-lg py-3 font-label-lg text-label-lg whitespace-nowrap text-slate-strong cursor-not-allowed sm:w-auto"
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-space-sm rounded-[10px] bg-surface-container-high px-space-lg font-label-lg text-label-lg whitespace-nowrap text-slate-strong cursor-not-allowed sm:w-auto sm:py-3"
                     >
                       <span className="whitespace-nowrap">{primary.label}</span>
                     </button>
@@ -257,7 +262,7 @@ function Guarantees() {
               <h3 className="font-sora text-title-md font-semibold text-on-surface">
                 {title}
               </h3>
-              <p className="font-body-sm text-body-sm text-on-surface-variant">{copy}</p>
+              <p className="font-body-md text-body-md text-on-surface-variant sm:font-body-sm sm:text-body-sm">{copy}</p>
             </div>
           </div>
         ))}

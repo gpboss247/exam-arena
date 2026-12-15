@@ -83,8 +83,8 @@ export default async function SharedResultPage({ params }: { params: Promise<{ t
       <MinimalHeader />
       <main id="main-content" tabIndex={-1} className="flex min-h-[calc(100vh-4rem)] w-full flex-col bg-surface pt-16">
         <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-space-md py-space-xl">
-          <div className="mb-space-lg flex items-center gap-space-xs rounded-full bg-surface-container-high px-space-md py-1.5 shadow-sm">
-            <IconShieldCheck className="h-[18px] w-[18px] text-primary" />
+          <div className="mb-space-lg flex max-w-full items-center gap-space-xs rounded-full bg-surface-container-high px-space-md py-1.5 shadow-sm">
+            <IconShieldCheck className="h-[18px] w-[18px] shrink-0 text-primary" />
             <span className="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">
               Public Assessment Certificate
             </span>
@@ -95,12 +95,14 @@ export default async function SharedResultPage({ params }: { params: Promise<{ t
               aria-hidden="true"
               className="pointer-events-none absolute -inset-1.5 -z-10 rounded-[20px] bg-gradient-to-tr from-primary to-tertiary-container opacity-25 blur-xl"
             />
-            <div className="relative w-full overflow-hidden rounded-2xl bg-navy p-space-xl text-white shadow-[0_20px_50px_-10px_rgba(17,24,43,0.35)]">
+            <div className="relative w-full overflow-hidden rounded-2xl bg-navy p-space-lg text-white shadow-[0_20px_50px_-10px_rgba(17,24,43,0.35)] sm:p-space-xl">
               <div className="mb-space-lg flex items-center justify-between gap-space-sm pb-space-lg">
-                <CardLogo />
+                <div className="min-w-0">
+                  <CardLogo />
+                </div>
                 <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/5 px-space-sm py-1">
-                  <IconShieldCheck className="h-4 w-4 text-success" />
-                  <span className="whitespace-nowrap font-label-sm text-label-sm uppercase tracking-wider text-success">
+                  <IconShieldCheck className="h-4 w-4 shrink-0 text-success" />
+                  <span className="whitespace-nowrap font-label-md text-label-md uppercase tracking-wider text-success sm:font-label-sm sm:text-label-sm">
                     Verified server score
                   </span>
                 </div>
@@ -114,20 +116,20 @@ export default async function SharedResultPage({ params }: { params: Promise<{ t
                   {result.quizTitle}
                 </h1>
 
-                <div className="mb-space-xl flex items-center gap-space-xs rounded-full bg-white/5 px-space-md py-1">
-                  <span className="font-body-sm text-body-sm text-outline-variant">Candidate:</span>
-                  <span className="font-label-lg text-label-lg font-semibold text-white">
+                <div className="mb-space-xl flex max-w-full flex-wrap items-center justify-center gap-x-space-xs gap-y-1 rounded-full bg-white/5 px-space-md py-1">
+                  <span className="font-body-md text-body-md text-outline-variant sm:font-body-sm sm:text-body-sm">Candidate:</span>
+                  <span className="min-w-0 break-words font-label-lg text-label-lg font-semibold text-white">
                     {result.displayName}
                   </span>
                 </div>
 
                 <div className="my-space-md flex flex-col items-center justify-center">
-                  <div className="font-display-lg text-[72px] leading-[76px] font-bold tracking-tight tabular-nums text-white">
+                  <div className="font-display-lg text-[56px] leading-[60px] font-bold tracking-tight tabular-nums text-white sm:text-[72px] sm:leading-[76px]">
                     {result.score}
-                    <span className="text-[48px] font-normal text-outline-variant">/</span>
+                    <span className="text-[36px] font-normal text-outline-variant sm:text-[48px]">/</span>
                     {result.total}
                   </div>
-                  <span className="mt-space-xs font-label-sm text-label-sm uppercase tracking-widest text-outline-variant">
+                  <span className="mt-space-xs text-center font-label-md text-label-md uppercase tracking-widest text-outline-variant sm:font-label-sm sm:text-label-sm">
                     Server-Calculated Score
                   </span>
                 </div>
@@ -136,9 +138,9 @@ export default async function SharedResultPage({ params }: { params: Promise<{ t
                   <ScoreBar score={result.score} total={result.total} />
                 </div>
 
-                <div className="mt-space-md flex items-center gap-space-xs text-outline-variant">
-                  <IconCalendar className="h-4 w-4" />
-                  <span className="whitespace-nowrap font-body-sm text-body-sm text-outline-variant">
+                <div className="mt-space-md flex max-w-full flex-wrap items-center justify-center gap-x-space-xs gap-y-1 text-outline-variant">
+                  <IconCalendar className="h-4 w-4 shrink-0" />
+                  <span className="font-body-md text-body-md text-outline-variant sm:font-body-sm sm:text-body-sm">
                     Completed on {dateFormatter.format(result.completedAt)}
                   </span>
                 </div>

@@ -9,7 +9,7 @@ import { signIn, signUp, type AuthActionState } from "@/server/auth/actions";
 export const initialAuthState: AuthActionState = {};
 
 const inputClasses =
-  "w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md py-2.5 font-body-md text-body-md text-on-surface transition-colors focus:border-primary-container focus-visible:border-primary-container focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-1 focus-visible:ring-offset-surface-container-lowest";
+  "min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md py-2.5 font-body-lg text-body-lg text-on-surface transition-colors focus:border-primary-container focus-visible:border-primary-container focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-1 focus-visible:ring-offset-surface-container-lowest sm:font-body-md sm:text-body-md";
 
 const labelClasses = "block font-label-lg text-label-lg text-on-surface mb-space-xs";
 
@@ -18,7 +18,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
     return null;
   }
   return (
-    <p id={id} role="alert" className="mt-1.5 font-body-sm text-body-sm text-danger-strong">
+    <p id={id} role="alert" className="mt-1.5 font-body-md text-body-md text-danger-strong sm:font-body-sm sm:text-body-sm">
       {message}
     </p>
   );
@@ -31,7 +31,7 @@ function FormError({ message }: { message?: string }) {
   return (
     <div
       role="alert"
-      className="mb-space-lg rounded-lg border border-danger/30 bg-danger/5 px-space-md py-2.5 font-body-sm text-body-sm text-danger-strong"
+      className="mb-space-lg rounded-lg border border-danger/30 bg-danger/5 px-space-md py-2.5 font-body-md text-body-md text-danger-strong sm:font-body-sm sm:text-body-sm"
     >
       {message}
     </div>
@@ -86,7 +86,7 @@ export function SignInForm({ next }: { next: string }) {
         {pending ? "Signing in…" : "Sign In"}
       </Button>
 
-      <p className="mt-space-lg text-center font-body-sm text-body-sm text-on-surface-variant">
+      <p className="mt-space-lg text-center font-body-md text-body-md text-on-surface-variant sm:font-body-sm sm:text-body-sm">
         Don&apos;t have an account?{" "}
         <Link
           href={`/sign-up?next=${encodeURIComponent(next)}`}
@@ -160,7 +160,7 @@ export function SignUpForm({ next }: { next: string }) {
           }
           className={inputClasses}
         />
-        <p id="password-hint" className="mt-1.5 font-body-sm text-body-sm text-on-surface-variant">
+        <p id="password-hint" className="mt-1.5 font-body-md text-body-md text-on-surface-variant sm:font-body-sm sm:text-body-sm">
           Use at least 8 characters.
         </p>
         <FieldError id="password-error" message={state.fieldErrors?.password} />
@@ -170,7 +170,7 @@ export function SignUpForm({ next }: { next: string }) {
         {pending ? "Creating account…" : "Create Account"}
       </Button>
 
-      <p className="mt-space-lg text-center font-body-sm text-body-sm text-on-surface-variant">
+      <p className="mt-space-lg text-center font-body-md text-body-md text-on-surface-variant sm:font-body-sm sm:text-body-sm">
         Already have an account?{" "}
         <Link
           href={`/sign-in?next=${encodeURIComponent(next)}`}

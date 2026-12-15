@@ -427,7 +427,7 @@ export default function ExamScreen({
       <ExamHeader title={title} remaining={remaining} isUrgent={isUrgent} displayName={displayName} />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        <section className="w-full bg-navy px-space-md py-space-lg text-white sm:px-margin sm:py-space-xl">
+        <section className="w-full bg-navy px-space-md py-space-lg pb-24 text-white sm:px-margin sm:py-space-xl">
           <div className="mx-auto flex w-full max-w-[1020px] flex-col gap-space-lg">
             <div className="flex w-full flex-col justify-between gap-space-md rounded-xl bg-deep-navy p-space-md shadow-sm md:flex-row md:items-center">
               <div className="flex min-w-0 items-center gap-space-md">
@@ -436,7 +436,7 @@ export default function ExamScreen({
                   className={`h-2.5 w-2.5 shrink-0 rounded-full ${locked ? "bg-danger" : "bg-info"}`}
                 />
                 <div className="flex min-w-0 flex-col">
-                  <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary-fixed-dim">
+                  <span className="font-label-md text-label-md uppercase tracking-wider text-secondary-fixed-dim sm:font-label-sm sm:text-label-sm">
                     {locked ? "Session ended" : "Assessment in Session"}
                   </span>
                   <h1 className="truncate font-title-md text-title-md font-semibold text-white">
@@ -455,7 +455,7 @@ export default function ExamScreen({
                 }`}
               >
                 <IconClock className="h-[18px] w-[18px]" />
-                <span className="font-label-sm text-label-sm uppercase tracking-wide opacity-80">
+                <span className="font-label-md text-label-md uppercase tracking-wide opacity-80 sm:font-label-sm sm:text-label-sm">
                   Remaining:
                 </span>
                 <span className="font-label-lg text-label-lg font-bold tabular-nums">
@@ -476,7 +476,7 @@ export default function ExamScreen({
                   <span className="font-label-md text-label-md text-secondary-fixed-dim">· Single Choice</span>
                 </div>
                 <div className="flex items-center gap-space-sm">
-                  <span className="font-label-sm text-label-sm text-secondary-fixed-dim">Overall Completion:</span>
+                  <span className="font-label-md text-label-md text-secondary-fixed-dim sm:font-label-sm sm:text-label-sm">Overall Completion:</span>
                   <span className="font-label-lg text-label-lg font-semibold tabular-nums text-info">
                     {progressPercent}%
                   </span>
@@ -490,8 +490,9 @@ export default function ExamScreen({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-space-xs">
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <div className="flex flex-col gap-2 pt-space-xs lg:flex-row lg:items-center lg:justify-between">
+                {/* Mobile: two rows of five 36px indicators. From sm: one row of ten. */}
+                <div className="grid grid-cols-5 gap-2 sm:grid-cols-10 sm:gap-1.5">
                   {questions.map((question, index) => {
                     const answered = answers[question.id] !== undefined;
                     const current = index === currentIndex;
@@ -508,7 +509,7 @@ export default function ExamScreen({
                         aria-label={label}
                         aria-current={current ? "step" : undefined}
                         disabled={locked}
-                        className={`flex h-8 w-8 items-center justify-center rounded-lg font-label-md text-label-md transition-all motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fixed-dim disabled:cursor-not-allowed disabled:opacity-60 ${
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-label-md text-label-md transition-all motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fixed-dim disabled:cursor-not-allowed disabled:opacity-60 lg:h-8 lg:w-8 ${
                           current
                             ? "border-2 border-primary-container bg-navy font-bold text-white ring-2 ring-primary-container/40"
                             : answered
@@ -571,7 +572,7 @@ export default function ExamScreen({
               ) : (
                 <>
                   <IconInfo className="h-[18px] w-[18px] shrink-0" />
-                  <span className="font-body-sm text-body-sm">
+                  <span className="font-body-md text-body-md sm:font-body-sm sm:text-body-sm">
                     Selections are saved in this browser as you answer.. Responses remain confidential until final
                     submission.
                   </span>
@@ -579,39 +580,37 @@ export default function ExamScreen({
               )}
             </div>
 
-            <div className="flex w-full flex-wrap items-center justify-between gap-space-md pt-space-xs">
+            <div className="grid w-full grid-cols-2 gap-space-md pt-space-xs sm:flex sm:flex-wrap sm:items-center sm:justify-between">
+              <button
+                type="button"
+                ref={submitButtonRef}
+                onClick={openSubmitDialog}
+                disabled={locked}
+                className="col-span-2 inline-flex min-h-11 w-full items-center justify-center gap-space-xs rounded-lg border border-info/40 bg-transparent px-space-lg font-label-lg text-label-lg whitespace-nowrap text-tertiary-fixed-dim transition-all hover:border-info hover:bg-info/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fixed-dim disabled:cursor-not-allowed disabled:opacity-50 sm:order-2 sm:w-auto"
+              >
+                <IconShieldCheck className="h-[18px] w-[18px]" />
+                <span>Submit Quiz</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => goToQuestion(currentIndex - 1)}
                 disabled={locked || currentIndex === 0}
-                className="inline-flex items-center justify-center gap-space-xs rounded-lg border border-outline-variant/50 bg-transparent px-space-lg py-3 font-label-lg text-label-lg whitespace-nowrap text-secondary-fixed-dim transition-all hover:border-secondary-fixed-dim hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fixed-dim disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center gap-space-xs rounded-lg border border-outline-variant/50 bg-transparent px-space-lg font-label-lg text-label-lg whitespace-nowrap text-secondary-fixed-dim transition-all hover:border-secondary-fixed-dim hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fixed-dim disabled:cursor-not-allowed disabled:opacity-50 sm:order-1"
               >
                 <IconArrowLeft className="h-5 w-5" />
                 <span>Previous</span>
               </button>
 
-              <div className="flex items-center gap-space-md">
-                <button
-                  type="button"
-                  ref={submitButtonRef}
-                  onClick={openSubmitDialog}
-                  disabled={locked}
-                  className="inline-flex items-center justify-center gap-space-xs rounded-lg border border-info/40 bg-transparent px-space-lg py-3 font-label-lg text-label-lg whitespace-nowrap text-tertiary-fixed-dim transition-all hover:border-info hover:bg-info/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fixed-dim disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <IconShieldCheck className="h-[18px] w-[18px]" />
-                  <span>Submit Quiz</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => goToQuestion(currentIndex + 1)}
-                  disabled={locked || isLastQuestion}
-                  className="inline-flex items-center justify-center gap-space-xs rounded-lg bg-primary-container px-space-xl py-3 font-label-lg text-label-lg font-semibold whitespace-nowrap text-white shadow-md transition-all hover:bg-primary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fixed-dim disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <span>Next</span>
-                  <IconArrowRight className="h-5 w-5" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => goToQuestion(currentIndex + 1)}
+                disabled={locked || isLastQuestion}
+                className="inline-flex min-h-11 items-center justify-center gap-space-xs rounded-lg bg-primary-container px-space-xl font-label-lg text-label-lg font-semibold whitespace-nowrap text-white shadow-md transition-all hover:bg-primary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-fixed-dim disabled:cursor-not-allowed disabled:opacity-50 sm:order-3"
+              >
+                <span>Next</span>
+                <IconArrowRight className="h-5 w-5" />
+              </button>
             </div>
 
             {submitNotice !== null ? (
@@ -620,7 +619,7 @@ export default function ExamScreen({
                 className="flex flex-col gap-space-xs rounded-xl border border-outline-variant/30 bg-deep-navy px-space-md py-3 text-primary-fixed-dim"
               >
                 {submitNotice === "signed_out" ? (
-                  <p className="font-body-sm text-body-sm">
+                  <p className="font-body-md text-body-md sm:font-body-sm sm:text-body-sm">
                     Your session has ended. Sign in again to submit. Your answers are saved in this
                     browser.{" "}
                     <Link
@@ -632,13 +631,13 @@ export default function ExamScreen({
                   </p>
                 ) : null}
                 {submitNotice === "invalid_answers" ? (
-                  <p className="font-body-sm text-body-sm">
+                  <p className="font-body-md text-body-md sm:font-body-sm sm:text-body-sm">
                     Some answers could not be recorded. Reload the page and try again.
                   </p>
                 ) : null}
                 {submitNotice === "failed" ? (
                   <>
-                    <p className="font-body-sm text-body-sm">
+                    <p className="font-body-md text-body-md sm:font-body-sm sm:text-body-sm">
                       Something went wrong. Check your connection and try again.
                     </p>
                     <Button
@@ -662,7 +661,7 @@ export default function ExamScreen({
       </p>
 
       <footer className="bg-surface-container-low py-space-md">
-        <div className="mx-auto max-w-[1440px] px-margin text-center font-body-sm text-body-sm text-on-surface-variant">
+        <div className="mx-auto max-w-[1440px] px-space-md text-center font-body-md text-body-md text-on-surface-variant sm:px-margin sm:font-body-sm sm:text-body-sm">
           © 2026 Exam Arena. All rights reserved.
         </div>
       </footer>
@@ -674,7 +673,7 @@ export default function ExamScreen({
         className="m-0 h-full max-h-none w-full max-w-none border-0 bg-transparent p-4 backdrop:bg-navy/75 backdrop:backdrop-blur-sm"
       >
         <div className="mx-auto flex min-h-full max-w-md items-center justify-center">
-          <div className="flex w-full flex-col gap-5 rounded-2xl bg-surface-container-lowest p-8 text-left text-on-surface shadow-2xl">
+          <div className="flex w-full flex-col gap-5 rounded-2xl bg-surface-container-lowest p-5 text-left text-on-surface shadow-2xl sm:p-8">
             <div className="flex flex-col gap-1.5">
               <h2
                 id="submit-modal-title"
@@ -687,7 +686,7 @@ export default function ExamScreen({
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 border-y border-surface-container-highest py-3">
+            <div className="grid grid-cols-3 gap-2 border-y border-surface-container-highest py-3 sm:gap-3">
               <SummaryStat label="Total" value={total} tone="default" />
               <SummaryStat label="Answered" value={answeredCount} tone="primary" />
               <SummaryStat
@@ -700,7 +699,7 @@ export default function ExamScreen({
             {unansweredCount > 0 ? (
               <div className="flex items-center gap-2.5 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-[#92400E]">
                 <IconInfo className="h-[18px] w-[18px] shrink-0 text-warning" />
-                <span className="font-body-sm text-body-sm font-medium">
+                <span className="font-body-md text-body-md font-medium sm:font-body-sm sm:text-body-sm">
                   You have {unansweredCount} unanswered question{unansweredCount === 1 ? "" : "s"}.
                 </span>
               </div>
@@ -749,7 +748,7 @@ function ExamHeader({
 }) {
   return (
     <header className="sticky top-0 z-50 bg-inverse-surface text-inverse-on-surface shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-gutter px-space-md sm:px-margin">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-space-sm px-space-md sm:gap-gutter sm:px-margin">
         <div className="flex min-w-0 items-center gap-space-lg">
           <Logo />
           <span className="hidden truncate font-title-md text-title-md font-medium text-inverse-on-surface/90 md:inline">
@@ -812,10 +811,10 @@ function QuestionCard({
     <div className="flex w-full flex-col gap-space-lg rounded-2xl bg-surface-container-lowest p-6 text-on-surface shadow-[0_8px_30px_rgba(0,0,0,0.28)] sm:p-8">
       <div className="flex flex-col gap-space-xs border-b border-surface-container-highest pb-space-sm">
         <div className="flex items-center justify-between gap-space-sm">
-          <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-primary-container">
+          <span className="font-label-md text-label-md font-semibold uppercase tracking-wider text-primary-container sm:font-label-sm sm:text-label-sm">
             Question {questionNumber} of {totalQuestions}
           </span>
-          <span className="font-label-sm text-label-sm text-on-surface-variant">Single answer</span>
+          <span className="font-label-md text-label-md text-on-surface-variant sm:font-label-sm sm:text-label-sm">Single answer</span>
         </div>
         <h2
           ref={headingRef}
@@ -862,7 +861,7 @@ function QuestionCard({
                   <span className="font-label-lg text-label-lg font-bold text-on-surface-variant">
                     {letter}.
                   </span>
-                  <span className="font-body-md text-body-md font-medium leading-normal text-on-surface">
+                  <span className="font-body-md text-body-md font-medium leading-normal break-words text-on-surface">
                     {option.text}
                   </span>
                 </span>
@@ -877,7 +876,7 @@ function QuestionCard({
         })}
       </fieldset>
 
-      <div className="flex items-center gap-space-xs pt-space-xs font-body-sm text-body-sm text-on-surface-variant">
+      <div className="flex items-center gap-space-xs pt-space-xs font-body-md text-body-md text-on-surface-variant sm:font-body-sm sm:text-body-sm">
         <IconInfo className="h-4 w-4 shrink-0" />
         <span>Selections are saved in this browser as you answer.. Responses remain confidential until final submission.</span>
       </div>
@@ -899,7 +898,7 @@ function SummaryStat({
     tone === "primary" ? "text-primary-container" : tone === "warning" ? "text-[#B45309]" : "text-charcoal";
 
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl bg-surface p-2.5">
+    <div className="flex flex-col items-center justify-center rounded-xl bg-surface p-2 sm:p-2.5">
       <span className="whitespace-nowrap font-label-md text-label-md font-medium text-slate-strong">
         {label}
       </span>

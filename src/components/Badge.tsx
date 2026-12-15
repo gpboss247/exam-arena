@@ -49,7 +49,7 @@ export default function Badge({
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 font-label-md text-label-md whitespace-nowrap ${style.className}${className ? ` ${className}` : ""}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 font-label-md text-label-md whitespace-nowrap sm:font-label-sm sm:text-label-sm ${style.className}${className ? ` ${className}` : ""}`}
     >
       <span
         aria-hidden="true"
