@@ -25,21 +25,24 @@ export async function createSessionRecord(userId: string): Promise<{ token: stri
   return { token, expiresAt };
 }
 
-/** Returns the owning user only if the session exists and has not expired. */
+/**
+ * Returns the owning user only if the session exists and has not expired.
+ * Expiry is decided by the database clock (`now()`), like every other time
+ * check in the app, so no clock is read while rendering.
+ */
 export async function findSessionUser(tokenHash: string): Promise<SessionUser | null> {
-  const session = await prisma.session.findUnique({
-    where: { tokenHash },
-    select: {
-      expiresAt: true,
-      user: { select: { id: true, fullName: true, displayName: true } },
-    },
-  });
+  const rows = await prisma.$queryRaw<SessionUser[]>`
+    SELECT "User"."id"          AS "id",
+           "User"."fullName"    AS "fullName",
+           "User"."displayName" AS "displayName"
+    FROM "Session"
+    JOIN "User" ON "User"."id" = "Session"."userId"
+    WHERE "Session"."tokenHash" = ${tokenHash}::text
+      AND "Session"."expiresAt" > now()
+    LIMIT 1
+  `;
 
-  if (!session || session.expiresAt.getTime() <= Date.now()) {
-    return null;
-  }
-
-  return session.user;
+  return rows.length > 0 ? rows[0] : null;
 }
 
 export async function deleteSessionByTokenHash(tokenHash: string): Promise<void> {
