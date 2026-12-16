@@ -19,6 +19,7 @@ import SignInRequired from "@/components/SignInRequired";
 import { getAnswerReview, type AnswerReview } from "@/server/answer-review";
 import { getCurrentUser } from "@/server/auth/session-cookie";
 import { getQuizBySlug } from "@/server/quizzes";
+import { REFUSAL_SENTENCES } from "@/server/refusals";
 
 export const metadata: Metadata = { title: "Answer Review | Exam Arena" };
 
@@ -229,7 +230,7 @@ function ReviewNotAvailable({ slug }: { slug: string }) {
               <IconInfo className="h-7 w-7" />
             </div>
             <h1 className="mb-space-xl font-headline-md text-headline-md text-on-surface">
-              Answer review will become available when this quiz officially closes.
+              {REFUSAL_SENTENCES.reviewNotAvailable}
             </h1>
             <div className="flex flex-col items-center justify-center gap-space-md sm:flex-row">
               <ButtonLink href={`/quizzes/${slug}/result`} variant="primary" className="w-full sm:w-auto">

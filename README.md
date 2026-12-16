@@ -1,55 +1,174 @@
 # Exam Arena
 
-A timed-quiz practice platform. Students open a quiz, answer 10 questions against
-a visible timer, submit once, and share their score through a public link.
+## 1. Project summary
 
-This repository currently covers the project scaffold, the design foundation, the
-static Quiz Lobby, and the database layer (Prisma schema, migrations, seed data).
-Authentication and quiz logic come in later phases.
+Exam Arena is a timed-quiz practice platform for students practising for a timed
+test. Online quizzes are easy to cheat and results are hard to share fairly, so
+every quiz has a fixed number of questions and a time limit, each student gets one
+attempt, the server alone calculates the score, correct answers stay hidden until
+the quiz closes, and a finished result can be shared through a public link that
+opens without signing in.
 
-## Database architecture
+- **Live demo:** `<add the live deployment address here>` — placeholder, not yet deployed
+- **Demo video:** `<add the demo video link here>` — placeholder, not yet recorded
 
-Two separate Supabase-hosted PostgreSQL projects are used:
+## 2. Core journey and screens
 
-- **Development database** (`exam-arena`): migrated and seeded; used by the app
-  during development.
-- **Test database** (`exam-arena-test`): migrated but **not seeded**, so the test
-  suite starts from empty application tables.
+1. Open a quiz and see the rules and time limit.
+2. Answer the questions against a visible timer.
+3. Submit.
+4. See your score and a share card.
 
-Prisma manages the `public` schema only. PostgreSQL `timestamptz(3)` is used for
-every timestamp so all deadline and quiz-closing decisions use the database clock.
+Routes and screens (SPEC.md section 4):
 
-### Environment variables
+| Route | What it shows |
+|-------|---------------|
+| `/` | Quiz lobby: every quiz with its state (Available, Completed, In progress, Closed) |
+| `/quizzes/[slug]` | Quiz overview: rules, time limit, Start Quiz |
+| `/quizzes/[slug]/attempt` | Active quiz: timer, progress, answers, submit confirmation |
+| `/quizzes/[slug]/result` | Own result: score, duration, share link, Review answers once the quiz is closed |
+| `/quizzes/[slug]/review` | Answer review, only after the quiz closes and only for a submitted attempt |
+| `/r/[token]` | Public share card, no sign-in |
+| `/results` | My Results: own submitted attempts |
+| `/sign-in`, `/sign-up` | Email and password authentication |
+| `/api/health` | Keep-alive health check for the scheduled request |
+| refusal states | Second attempt blocked (screen 07) and Time expired (screen 08) |
+| protected pages when signed out | Sign-in required (screen 10) |
 
-| Variable | Purpose |
-|----------|---------|
-| `DATABASE_URL` | Development database (Session Pooler) |
-| `DATABASE_URL_TEST` | Test database (Session Pooler), must differ from `DATABASE_URL` |
+## 3. Requirements traceability
 
-Copy `.env.example` to `.env` and fill in both values. Never commit `.env`.
+Each requirement in `PROJECT_BRIEF.md` is enforced on the server and in the
+database, never trusted from the browser. The table below was checked against the
+code and the test suite in this repository. A row marked **GAP** has something not
+covered by an automated test or not yet available; the gaps are listed again after
+the table.
 
-## Stack
+| Requirement | Enforced where (file, function, database rule) | Automated tests (file — exact test title) | How to see it in the app | GAP |
+|---|---|---|---|---|
+| **R1** Fixed number of questions and a time limit | Seed sets 10 questions per quiz and `timeLimitSeconds` 900 / 720 (`prisma/seed.ts`, SPEC D1/D2). `src/server/attempts.ts` `insertAttempt`: `deadlineAt = now() + "Quiz"."timeLimitSeconds" * interval '1 second'`; `getExamData` returns `secondsRemaining`. `src/server/quizzes.ts` `QUIZ_COLUMNS`, `formatTimeLimit`. `scripts/db-check.ts` checks 10 questions per quiz | `tests/attempts.test.ts` — `deadlineAt minus startedAt equals the quiz time limit, compared in PostgreSQL` | Lobby card "10 questions" and "15 min time limit"; overview "Total Scope 10 Questions", "Time Duration 15 min limit"; countdown on the attempt screen | **GAP:** the fixed 10-question count is supported only by seed data and the manual `npm.cmd run db:check` script; there is no database constraint and no automated test for it. The time limit is enforced and tested |
+| **R2** One attempt per person per quiz | `prisma/schema.prisma` `Attempt @@unique([userId, quizId])`; migration `prisma/migrations/20261128120907_init/migration.sql` line 105 `CREATE UNIQUE INDEX "Attempt_userId_quizId_key"`. `attempts.ts` `insertAttempt` `ON CONFLICT ("userId","quizId") DO NOTHING`; `startAttempt` returns `already_used` for a submitted or expired attempt; `src/server/attempt-actions.ts` `startQuiz` | `tests/attempts.test.ts` — `a second start after a submitted attempt is refused and only one row exists`; `a second start after the deadline passed is refused and still leaves one row`; `five simultaneous starts create exactly one attempt`. `tests/refusals.test.ts` — `a second attempt is refused with a clear sentence` | Start, submit, return to the overview: the button is "View Result"; opening `/quizzes/<slug>/attempt` shows screen 07 | No |
+| **R3** Answers sent after time is up are refused | `src/server/submissions.ts` `submitAttempt`: pre-check `findAttemptContext` (`clock_timestamp() > "Attempt"."deadlineAt" AS "deadlinePassed"`) returns `deadline_passed`; the authoritative `UPDATE` requires `a."submittedAt" IS NULL AND clock_timestamp() <= a."deadlineAt"`; no grace period; `submit-actions.ts` maps `deadline_passed` | `tests/submissions.test.ts` — `a late submit is refused, stores nothing, and keeps the attempt used`. `tests/refusals.test.ts` — `a late submit is refused with a clear sentence` | Let the timer run out (the client submits 8 seconds early) or submit after the deadline: screen 08 Time expired | No |
+| **R4** Score worked out on the server, never trusted from the browser | `submissions.ts` `buildScoreExpression` inside the `UPDATE` (`COUNT(DISTINCT q."id")`, `o."isCorrect" = true`, tuple `IN`); `validateAnswers` and the zod `answerItemSchema` strip unknown keys; no client score is read; `submitQuiz` returns only status and slug; the result page reads the stored score with `getAttemptResult` | `tests/submissions.test.ts` — `a valid submit stores the server-computed score and the answers`; `client-supplied score fields are stripped and cannot change the score`; `an object envelope instead of an array is rejected and stores nothing`; `two simultaneous submits: exactly one is accepted and the score is stored once` | Result page "Server-Calculated Score"; share card "Verified server score" | No |
+| **R5** Correct answers stay hidden until the quiz closes | `src/server/answer-review.ts` `getAnswerReview`: `AND now() >= qz."closesAt"` (line 120). No other query selects `isCorrect` except the score expression in `submissions.ts`. `getExamData` and `quizzes.ts` select explicit fields only. The result page shows "Review answers" only when `isClosed` | `tests/answer-review.test.ts` — `before the quiz closes the review is not_available with only a status key`; `after closeQuiz the review is available with the stored score and the answer key`; `reopening the quiz makes the review unavailable again`. `tests/submissions.test.ts` — `no returned object exposes correctness information`. `tests/results.test.ts` — `no result object exposes correctness information`. `tests/refusals.test.ts` — `the answer review is refused before the quiz closes with a clear sentence` | On an open quiz there is no Review button and `/quizzes/<slug>/review` shows the notice; `npm.cmd run quiz:close -- <slug>` makes the review available; `quiz:reopen` makes it unavailable again | No |
+| **R6** The share card link opens for someone who is not signed in | `src/app/r/[token]/page.tsx` never calls `getCurrentUser`, `cookies()` or `headers()`; `src/server/shared-results.ts` `getSharedResult` binds the token as a parameter, requires `submittedAt IS NOT NULL` and returns five fields only; `isValidShareToken` rejects malformed tokens before any query | `tests/shared-results.test.ts` — `getSharedResult returns the five public fields after a valid submit`; `the shared result exposes exactly five keys and no identifier or content`; `no key in the shared result mentions correctness, email, answers or an id`; `an unknown but well-formed token returns null`; `malformed tokens return null and are rejected before any database access`; `a token returns the display name of its own user, and an in-progress attempt has none`; `isValidShareToken accepts a generated token and rejects the malformed inputs` | Open `/r/<token>` in a private window | **GAP:** the anonymous data is tested and the route is session-free by code inspection, but no automated route test opens it with no session |
+| **Rule that can break** — a second attempt or a late submit | The unique index on `("userId", "quizId")`; the atomic start `INSERT … SELECT … WHERE now() < "Quiz"."closesAt" ON CONFLICT ("userId","quizId") DO NOTHING` (`attempts.ts`); the atomic submit gate `UPDATE "Attempt" … WHERE a."submittedAt" IS NULL AND clock_timestamp() <= a."deadlineAt"` inside `prisma.$transaction` (`submissions.ts`) | `tests/attempts.test.ts` — `a second start after a submitted attempt is refused and only one row exists`; `five simultaneous starts create exactly one attempt`; `a second start after the deadline passed is refused and still leaves one row`. `tests/submissions.test.ts` — `a late submit is refused, stores nothing, and keeps the attempt used`; `two simultaneous submits: exactly one is accepted and the score is stored once`. `tests/refusals.test.ts` — `a second attempt is refused with a clear sentence`; `a late submit is refused with a clear sentence` | Screens 07 and 08 | No |
+| **Done when** — a test shows a second attempt and a late submit are both refused with a clear sentence | The sentences come from one module, `src/server/refusals.ts`, used by the two refusal screens and the overview notice | `tests/refusals.test.ts` — `a second attempt is refused with a clear sentence`; `a late submit is refused with a clear sentence`; `every refusal sentence is a complete sentence without identifiers` | Screens 07 and 08 show the sentences | No (closed by the refusal tests) |
+| **Done when** — the share card opens in a private window | Same as R6 | None: no browser test framework is installed | Open `/r/<token>` in a private window | **GAP:** manual check only |
+| **Done when** — live address works; README lists the demo accounts and how to run the tests | Deployment is not part of this repository. This README lists the demo accounts (section 8) and how to run the tests (section 7) | None (documentation) | Visit the deployment; read this README | **GAP:** a working live address has not yet been supplied or verified; the placeholders at the top are still empty |
+| **Done when** — 3 to 4 minute demo video | Not a repository artifact | None | The "Demo video" placeholder at the top | **GAP:** external deliverable, not yet recorded |
 
-- Next.js (App Router, TypeScript, `src/` directory)
+Remaining gaps, unchanged by the refusal work:
+
+1. R1: the fixed 10-question count has no database constraint and no automated test.
+2. R6: no automated route test proves the private-window, no-session behaviour.
+3. SPEC section 6 test 9: signed-out start and submit are refused by the Server
+   Actions (`attempt-actions.ts`, `submit-actions.ts`) and the pages show the
+   sign-in screen, but no automated test covers the Server Actions.
+4. Done when 2: the private-window share check is manual.
+5. Done when 3: the live address is not yet available.
+6. Done when 4: the demo video is not yet recorded.
+
+## 4. How the rule that can break is protected
+
+A second attempt or a late submit is the rule the database must protect when two
+people act at once or a request repeats. It is protected in four layers.
+
+**The database constraint.** `Attempt` has a unique index on `("userId", "quizId")`.
+Two rows for the same student and quiz cannot exist, whatever the application does.
+
+**The atomic start.** Starting a quiz is one `INSERT … SELECT` statement that copies
+the quiz id and computes `startedAt = now()` and
+`deadlineAt = now() + timeLimitSeconds` in the same statement, and only inserts when
+`now() < "closesAt"`. `ON CONFLICT ("userId", "quizId") DO NOTHING` turns a double
+click or two simultaneous starts into one attempt; the loser reads the existing row
+and resumes it. No attempt is created while rendering a page: the only entry point
+is the `startQuiz` Server Action, which is a POST.
+
+**The single atomic submit.** Submitting is one `UPDATE "Attempt"` inside a
+transaction. Its `WHERE` clause carries every condition: the user, the quiz,
+`a."submittedAt" IS NULL` (not yet submitted) and
+`clock_timestamp() <= a."deadlineAt"` (before the deadline). The score is computed
+in that same statement from the submitted option and question pairs, and the answer
+rows are inserted in the same transaction only after the `UPDATE` matched a row. A
+second simultaneous submit waits on the row lock, re-evaluates the predicate once
+the first commits, matches no row and is refused. A late submit stores no score and
+still counts as the student's one attempt.
+
+**`clock_timestamp()`, not `now()`.** Inside a transaction PostgreSQL freezes
+`now()` at the start of the transaction, so a deadline that passes mid-transaction
+would not be seen. `clock_timestamp()` is the real time at that statement.
+
+**Why the browser timer is not authoritative.** The timer is cosmetic. The server
+sends `secondsRemaining` when the page loads, the client anchors a deadline and
+recomputes the remaining time from the wall clock on every tick and when the tab
+becomes visible again. Changing the device clock can only change the displayed
+time. The server adds no grace period and alone decides whether a submission is
+accepted. Because a request needs time to reach the server, the client submits
+automatically when the displayed time reaches `AUTO_SUBMIT_LEAD_SECONDS` (8
+seconds, in `src/components/ExamScreen.tsx`) and locks the answers from that
+moment. That is a user-experience measure so a submission sent just before the
+deadline can arrive in time; it is not the enforcement.
+
+## 5. Architecture
+
+**Stack**
+
+- Next.js 16 (App Router, TypeScript, `src/` directory) with Cache Components enabled
 - Tailwind CSS v4 (design tokens live in `src/app/globals.css`)
 - Sora (headings) and Inter (body) loaded with `next/font`
-- Prisma ORM 7.10.1 with the `@prisma/adapter-pg` driver adapter
-- Supabase PostgreSQL (development and test projects)
+- PostgreSQL on Supabase
+- Prisma 7.10.1 with the `@prisma/adapter-pg` driver adapter
+- Vitest 5.1.2 for the tests
 
-### TLS
+**Folder layout**
 
-`src/server/pg-options.ts` embeds Supabase's public root CA and verifies the
+| Path | What lives there |
+|------|------------------|
+| `src/app/` | Routes: pages, layouts, the `/api/health` Route Handler |
+| `src/components/` | Shared UI components (`Header`, `Button`, `Badge`, `ExamScreen`, the refusal screens) |
+| `src/server/` | Server logic: attempts, submissions, results, review, share results, quiz admin, auth, `db.ts`, `pg-options.ts`, `health.ts`, `refusals.ts` |
+| `src/server/auth/` | Sign-in, sign-up, sessions, the session cookie |
+| `src/generated/prisma/` | Generated Prisma Client (not edited by hand) |
+| `prisma/` | Schema, migrations and `seed.ts` |
+| `scripts/` | Command-line helpers (`db-check.ts`, `quiz-close.ts`, `quiz-reopen.ts`, `check-db-env.mjs`) |
+| `tests/` | Vitest suites, `tests/setup.ts`, `tests/env-guard.ts`, `tests/helpers/fixtures.ts` |
+| `design/` | Mockups and the design system (references only) |
+
+**Plain modules versus Server Actions.** All the rules live in plain modules under
+`src/server/` (`attempts.ts`, `submissions.ts`, `answer-review.ts`, `results.ts`,
+`shared-results.ts`, `quizzes.ts`, `quiz-admin.ts`, `refusals.ts`, `health.ts`).
+They import no Next.js request APIs and no `"use server"`, so the tests call them
+directly. The thin Server Actions (`attempt-actions.ts`, `submit-actions.ts`,
+`auth/actions.ts`) validate their own input, check the signed-in user and then call
+one of those functions; that is the only way a browser can start or submit an
+attempt. `quiz-admin.ts` is called only by the command-line scripts and the tests;
+no page, component or action imports it (a test checks this).
+
+**TLS.** `src/server/pg-options.ts` embeds Supabase's public root CA and verifies the
 pooler certificate and hostname (`rejectUnauthorized: true`). If Supabase rotates
 its certificate, replace the embedded constant with the CA downloaded from the
 Supabase dashboard (Database settings → SSL configuration).
 
-## Getting started
+**Database client.** `src/server/db.ts` builds the one application Prisma client.
+The optional `DATABASE_POOL_MAX` variable (a whole number from 1 to 10, default 10)
+limits the connections each serverless instance opens through the shared Supabase
+pooler, and `connectionTimeoutMillis` is 15 seconds.
+
+**Environment variables.** `DATABASE_URL` is the database the app uses,
+`DATABASE_URL_TEST` is the separate test database, and `DATABASE_POOL_MAX` is
+optional. Copy `.env.example` to `.env` and fill in the first two; never commit
+`.env`.
+
+## 6. Running locally
+
+Prerequisites: **Node 24** (pinned in `package.json` as `"node": "24.x"`) and npm.
+Commands below use PowerShell and `npm.cmd`.
 
 ```powershell
 npm.cmd install
 Copy-Item .env.example .env   # fill in DATABASE_URL and DATABASE_URL_TEST
-npm.cmd run db:migrate        # first time only: applies migrations
-npm.cmd run db:seed           # first time only: loads demo data
+npm.cmd run db:migrate        # first time only: applies migrations to the development database
+npm.cmd run db:seed           # first time only: loads the demo data
 npm.cmd run dev
 ```
 
@@ -72,9 +191,45 @@ Prisma Client is generated automatically by the `postinstall` script. Every Pris
 command needs `--config prisma7.config.ts` (or `prisma7.test.config.ts` for the test
 database); the npm scripts above already include it.
 
-## Demo accounts
+## 7. Tests
 
-The seed creates 15 demo users. Sign in with any of these emails:
+Run the suite with:
+
+```powershell
+npm.cmd test
+```
+
+- The last complete run on this repository: **13 test files, 120 tests, all passing**
+  (`vitest run`; the run takes a few minutes because it talks to a remote database).
+- Database tests use only `DATABASE_URL_TEST`. `tests/setup.ts` is the only module
+  that selects the database: it validates the two URLs, then replaces `DATABASE_URL`
+  with the test URL before any Prisma client is imported.
+- The guard (`tests/env-guard.ts`) rejects a test URL that points at the same
+  underlying database. That includes two Supabase connection URLs identifying the
+  same project (even through different hosts, ports or pooler usernames), two
+  ordinary PostgreSQL URLs with the same host and database name, and any Supabase
+  endpoint whose project cannot be identified safely.
+- Fixtures (`tests/helpers/fixtures.ts`) create their own rows with unique suffixes
+  and are removed using registered IDs plus parent-scoped discovery, so a partially
+  created fixture is still cleaned up.
+- The TEST database must already have its migrations applied:
+
+  ```powershell
+  npm.cmd run db:migrate:test
+  ```
+
+- Tests do not run migrations and do not seed the database.
+- Test files run one at a time (`fileParallelism: false`) and in isolation
+  (`isolate: true`) because they share one test database.
+- Test files: `answer-review`, `attempts`, `contrast`, `env-guard`, `health`,
+  `quiz-admin`, `quiz-format`, `quizzes`, `refusals`, `results`, `results-format`,
+  `shared-results`, `submissions` (all under `tests/`).
+
+## 8. Demo accounts
+
+These are **demonstration accounts only**, created by `prisma/seed.ts` with a shared
+demonstration password. They are not real people's accounts. Sign in with any of
+these 15 emails:
 
 - `onaimor.gift@examarena.test`
 - `amara.okoye@examarena.test`
@@ -92,9 +247,9 @@ The seed creates 15 demo users. Sign in with any of these emails:
 - `camila.duarte@examarena.test`
 - `noah.brennan@examarena.test`
 
-Shared demo password: `ArenaDemo2026!`
+Shared demonstration password: `ArenaDemo2026!`
 
-## Demo: closing and reopening a quiz
+## 9. Demo: closing and reopening a quiz
 
 Correct answers stay hidden until a quiz closes (brief R5). Two command-line
 helpers let you close and reopen a quiz for the demo video. Pass the quiz slug as
@@ -131,40 +286,84 @@ local ones.
 Demo flow: take the quiz, run `quiz:close`, open the answer review, then run
 `quiz:reopen`.
 
-## Known limitations
+## 10. Deployment
 
-- No rate limiting or lockout on sign-in or sign-up.
+Nothing has been deployed from this repository yet, and no deployment address has
+been verified. The notes below describe the intended setup.
+
+- **Vercel** hosts the Next.js app. Node is pinned to `24.x` in `package.json`
+  (`engines.node`) so the build uses the runtime the project was built and tested
+  on.
+- **Environment variables (names only, set in the Vercel project settings):**
+  - `DATABASE_URL` — the Supabase **transaction pooler** connection address for the
+    deployed database.
+  - `DATABASE_POOL_MAX` — a small value such as `3`, so each serverless instance
+    opens only a few connections through the shared pooler.
+  - No value is stored in this repository.
+- **Migrations and seed are run from a developer machine**, using the **session
+  pooler** address, and never during the Vercel build. `npm.cmd run db:migrate`
+  and `npm.cmd run db:seed` are the commands; the Vercel build only runs
+  `next build` (and `postinstall` generates the Prisma Client).
+- **Function region:** choose the Vercel function region closest to the database
+  region, so every query makes a short round trip.
+- **Daily health check (`vercel.json`).** The repository contains one cron entry,
+  path `/api/health`, schedule `0 6 * * *` (once a day, which fits Vercel Hobby).
+  `/api/health` runs `SELECT count(*)::int AS "quizCount" FROM "Quiz"` at request
+  time and returns only `{ "ok": true }` (200) or `{ "ok": false }` (503), with
+  `Cache-Control: no-store`. **This is intended configuration only:** the cron is
+  not registered or verified because nothing has been deployed. Vercel currently
+  treats Cron Jobs as a legacy feature and points new scheduled work towards Vercel
+  Schedules; confirm which scheduling mechanism is available on the plan before
+  relying on this entry in production. The `vercel.json` file was kept as specified
+  for this phase and was not switched to Vercel Schedules.
+- **Why a keep-alive request exists:** free Supabase projects can pause after a
+  seven-day period of low activity, which would take the live site down. A few real
+  database requests per day are usually enough to avoid a pause, but this is not
+  guaranteed, and a single daily health-check request is not a reliable guarantee.
+  Paid Supabase projects are not automatically paused for inactivity.
+
+## 11. Decisions and trade-offs
+
+- **One attempt is consumed at start.** Starting a quiz creates the attempt, so a
+  student cannot start, look at the questions and start again. Closing the browser
+  does not pause the timer.
+- **A late submit consumes the attempt.** A submission after the deadline is
+  refused, stores no score, and the attempt still counts as the student's one
+  attempt (SPEC D6).
+- **The client submits 8 seconds early.** The browser timer is cosmetic; the client
+  sends the submission automatically at `AUTO_SUBMIT_LEAD_SECONDS` (8 seconds) so
+  the request can arrive before the database deadline. The server adds no grace
+  period.
+- **Share links are public by design.** Anyone with the token sees only the display
+  name, quiz title, score, question count and completion date. The page is marked
+  `noindex`, has no per-result metadata, and unknown or malformed tokens show the
+  not-found page.
+- **Correct answers reach the browser only through the gated review query.** No
+  other query selects `isCorrect`, and the review query returns no rows until
+  `now() >= closesAt`.
+
+## 12. Known limitations
+
+- No rate limiting or account lockout on sign-in or sign-up.
 - No email verification.
 - No password reset.
-
-## Tests
-
-Run the suite with:
-
-```powershell
-npm.cmd test
-```
-
-- Database tests use only `DATABASE_URL_TEST`. `tests/setup.ts` is the only
-  module that selects the database: it validates the two URLs, then replaces
-  `DATABASE_URL` with the test URL before any Prisma client is imported.
-- The guard (`tests/env-guard.ts`) rejects a test URL that points at the same
-  underlying database. That includes two Supabase connection URLs identifying
-  the same project (even through different hosts, ports or pooler usernames),
-  two ordinary PostgreSQL URLs with the same host and database name, and any
-  Supabase endpoint whose project cannot be identified safely.
-- Fixtures (`tests/helpers/fixtures.ts`) create their own rows with unique
-  suffixes and are removed using registered IDs plus parent-scoped discovery,
-  so a partially created fixture is still cleaned up.
-- The TEST database must already have its migrations applied:
-
-  ```powershell
-  npm.cmd run db:migrate:test
-  ```
-
-- Tests do not run migrations and do not seed the database.
-- Test files run one at a time (`fileParallelism: false`) and in isolation
-  (`isolate: true`) because they share one test database.
+- Stretch items S1 (detect and log tab switching) and S2 (a score card image people
+  can post) are not implemented.
+- **Transitive `effect` npm advisory.** The local dependency path is
+  `prisma@7.10.1 → @prisma/config@7.10.1 → effect@3.20.0`. The advisory is
+  GHSA-7589-6fvf-x4pw (CVE-2026-121707), a ReDoS affecting `effect` versions
+  through 3.22.0; 3.22.1 is patched. The two published sources classify its
+  severity differently: the GitHub Advisory Database rates it **High**, while the
+  upstream advisory in the Effect repository rates it **Moderate**. It is a
+  transitive Prisma CLI / development-tooling dependency, not a dependency the
+  deployed application uses to serve requests, and runtime reachability has not
+  been established. The advisory is not dismissed: it is recorded here as an open
+  known limitation, and it has not been fixed in this phase (no package override
+  and no dependency upgrade were added).
+- Free Supabase projects can pause after a period of inactivity (see section 10).
+- The gaps listed under section 3: no automated test for the fixed 10-question
+  count, no automated route test for the private-window share card, no automated
+  test for signed-out start and submit, and no live address or demo video yet.
 
 ## Design tokens
 
@@ -181,7 +380,7 @@ Extra tokens from `SPEC.md` section 8: `navy`, `deep-navy`, `info`, `warning`,
 - `MinimalHeader`: logo only
 - `Footer`
 - `Button` / `ButtonLink`: primary and secondary
-- `Badge`: Available, Completed, Closed, In progress
+- `Badge`: Available, Completed, Closed, In progress, Time expired
 - `icons.tsx`: inline Lucide-style line icons
 
 ## Project documents

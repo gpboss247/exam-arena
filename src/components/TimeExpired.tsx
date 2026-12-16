@@ -3,6 +3,7 @@ import { ButtonLink } from "@/components/Button";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { IconArrowLeft, IconClock, IconShieldCheck } from "@/components/icons";
+import { REFUSAL_SENTENCES } from "@/server/refusals";
 
 /**
  * Screen 08 (design/08-time-expired): the attempt passed its deadline without
@@ -50,11 +51,11 @@ export default function TimeExpired({
               </div>
 
               <h1 className="mb-space-sm font-headline-lg-mobile text-headline-lg-mobile font-bold tracking-tight sm:font-headline-lg sm:text-headline-lg text-on-surface">
-                Time is up.
+                {REFUSAL_SENTENCES.timeUpHeadline}
               </h1>
 
               <p className="max-w-[460px] mb-space-lg font-body-lg text-body-lg leading-relaxed sm:font-body-md sm:text-body-md text-on-surface-variant">
-                Your submission was not accepted because the quiz deadline has passed.
+                {REFUSAL_SENTENCES.timeUpDetail}
               </p>
 
               <div className="mb-space-xl flex w-full items-center justify-center gap-space-xs rounded-lg bg-surface-container-low px-space-md py-2.5 text-on-surface-variant">

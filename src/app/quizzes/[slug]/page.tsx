@@ -18,6 +18,7 @@ import { StartQuizSubmit } from "@/components/StartQuizForm";
 import { startQuiz } from "@/server/attempt-actions";
 import { getCurrentUser } from "@/server/auth/session-cookie";
 import { formatTimeLimit, getQuizActions, getQuizBySlug, type QuizSummary } from "@/server/quizzes";
+import { REFUSAL_SENTENCES } from "@/server/refusals";
 
 export const metadata: Metadata = { title: "Quiz Overview | Exam Arena" };
 
@@ -75,6 +76,13 @@ export default async function QuizOverviewPage({
 
   const actions = getQuizActions(quiz, "overview");
   const timeLimit = formatTimeLimit(quiz.timeLimitSeconds);
+
+  // A closed quiz with no attempt explains the closure with the shared sentence.
+  // Every other notice still comes from getQuizActions unchanged.
+  const notice =
+    quiz.attemptState === "none" && quiz.isClosed
+      ? REFUSAL_SENTENCES.quizClosed
+      : actions.notice;
 
   return (
     <>
@@ -209,12 +217,12 @@ export default async function QuizOverviewPage({
                     <IconArrowRight className="h-5 w-5 shrink-0" />
                   </ButtonLink>
                 ) : null}
-                {actions.notice ? (
+                {notice ? (
                   <p
                     role="status"
                     className="rounded-lg border border-danger/30 bg-danger/5 px-space-md py-2.5 font-body-md text-body-md text-danger-strong sm:font-body-sm sm:text-body-sm"
                   >
-                    {actions.notice}
+                    {notice}
                   </p>
                 ) : null}
                 <ButtonLink href="/#quizzes" variant="secondary" className="w-full">

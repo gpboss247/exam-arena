@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/Button";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { IconArrowLeft, IconLock, IconShieldCheck } from "@/components/icons";
+import { REFUSAL_SENTENCES } from "@/server/refusals";
 
 /**
  * Screen 07 (design/07-second-attempt-blocked): the user already submitted an
@@ -43,12 +44,11 @@ export default function AttemptBlocked({
               </span>
 
               <h1 className="mt-1 mb-space-sm font-headline-lg-mobile text-headline-lg-mobile font-semibold tracking-tight sm:font-headline-lg sm:text-headline-lg text-on-surface">
-                You&apos;ve already completed this quiz.
+                {REFUSAL_SENTENCES.alreadyCompletedHeadline}
               </h1>
 
               <p className="max-w-md mx-auto font-body-md text-body-md leading-relaxed text-on-surface-variant">
-                Each student is allowed one attempt per quiz. Your previous attempt has already been
-                recorded.
+                {REFUSAL_SENTENCES.alreadyCompletedDetail}
               </p>
 
               <div className="mt-space-md inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-surface-container-low text-on-surface">
