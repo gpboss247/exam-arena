@@ -46,6 +46,10 @@
     "typescript": "^5",
     "vitest": "5.1.2"
   },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "effect": "3.22.6"
+  },
   "allowScripts": {
     "prisma@7.10.1": true,
     "@prisma/engines@7.10.1": true,

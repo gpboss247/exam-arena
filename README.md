@@ -349,17 +349,28 @@ been verified. The notes below describe the intended setup.
 - No password reset.
 - Stretch items S1 (detect and log tab switching) and S2 (a score card image people
   can post) are not implemented.
-- **Transitive `effect` npm advisory.** The local dependency path is
-  `prisma@7.10.1 → @prisma/config@7.10.1 → effect@3.20.0`. The advisory is
-  GHSA-7589-6fvf-x4pw (CVE-2026-121707), a ReDoS affecting `effect` versions
-  through 3.22.0; 3.22.1 is patched. The two published sources classify its
-  severity differently: the GitHub Advisory Database rates it **High**, while the
-  upstream advisory in the Effect repository rates it **Moderate**. It is a
-  transitive Prisma CLI / development-tooling dependency, not a dependency the
-  deployed application uses to serve requests, and runtime reachability has not
-  been established. The advisory is not dismissed: it is recorded here as an open
-  known limitation, and it has not been fixed in this phase (no package override
-  and no dependency upgrade were added).
+- **Dependency advisories remediated with npm `overrides`.** Two transitive
+  dependencies are pinned in `package.json`:
+  - `cross-spawn` → `7.1.2`, on the paths `eslint@9.39.5 → cross-spawn` and
+    `prisma@7.10.1 → @prisma/dev@0.24.17 → foreground-child@3.3.1 → cross-spawn`.
+    This addresses GHSA-ghv9-86vm-4v8m (CVE-2026-137199, Critical, patched in
+    7.1.0), GHSA-m6qr-m48x-3xhh (CVE-2026-137198, High, patched in 7.1.0) and
+    GHSA-w3gc-668g-rf8f (CVE-2026-137197, High, patched in 7.1.1).
+  - `effect` → `3.22.6`, on the path `prisma@7.10.1 → @prisma/config@7.10.1 →
+    effect`. The override is needed because `@prisma/config@7.10.1` pins `effect`
+    to exactly `3.20.0`. This addresses GHSA-7589-6fvf-x4pw (CVE-2026-121707), a
+    ReDoS that the GitHub Advisory Database rates **High** and the upstream Effect
+    advisory rates **Moderate**, patched in 3.22.1. `effect` remains a Prisma CLI
+    / development-tooling dependency, not a dependency the deployed application
+    uses to serve requests.
+  Prisma stays at 7.10.1, and `prisma validate` and `prisma generate` were
+  verified with the overridden `effect`.
+- **Remaining advisory (accepted, outside this task's scope).** `npm audit` still
+  reports one Low advisory: GHSA-3924-r96c-gp9w (CVE-2026-141514) in
+  `minimatch@11.0.9`, reached through `eslint-config-next@16.4.6 →
+  typescript-eslint@8.74.0 → @typescript-eslint/typescript-estree@8.74.0 →
+  minimatch` (patched in 11.0.10). It is development-only; `npm audit --omit=dev`
+  reports no advisories.
 - Free Supabase projects can pause after a period of inactivity (see section 10).
 - The gaps listed under section 3: no automated test for the fixed 10-question
   count, no automated route test for the private-window share card, no automated
