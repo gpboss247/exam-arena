@@ -199,7 +199,7 @@ Run the suite with:
 npm.cmd test
 ```
 
-- The last complete run on this repository: **13 test files, 120 tests, all passing**
+- The last complete run on this repository: **14 test files, 125 tests, all passing**
   (`vitest run`; the run takes a few minutes because it talks to a remote database).
 - Database tests use only `DATABASE_URL_TEST`. `tests/setup.ts` is the only module
   that selects the database: it validates the two URLs, then replaces `DATABASE_URL`
@@ -223,7 +223,9 @@ npm.cmd test
   (`isolate: true`) because they share one test database.
 - Test files: `answer-review`, `attempts`, `contrast`, `env-guard`, `health`,
   `quiz-admin`, `quiz-format`, `quizzes`, `refusals`, `results`, `results-format`,
-  `shared-results`, `submissions` (all under `tests/`).
+  `security-headers`, `shared-results`, `submissions` (all under `tests/`).
+- `security-headers` reads `next.config.ts` only (no database, no server): it checks
+  the configured header names and values and the share-card override order.
 
 ## 8. Demo accounts
 
@@ -321,6 +323,35 @@ been verified. The notes below describe the intended setup.
   database requests per day are usually enough to avoid a pause, but this is not
   guaranteed, and a single daily health-check request is not a reliable guarantee.
   Paid Supabase projects are not automatically paused for inactivity.
+- **Security headers (`next.config.ts`).** Every response gets
+  `Strict-Transport-Security: max-age=63072000; includeSubDomains` (no `preload`),
+  `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`,
+  `Permissions-Policy: camera=(), microphone=(), geolocation=(), browsing-topics=()`
+  and `X-Frame-Options: DENY`, and `poweredByHeader: false` removes `X-Powered-By`.
+  The public share card overrides `Referrer-Policy` to `no-referrer` because its
+  share token is in the URL path: Next.js applies every matching rule and the last
+  rule wins for a repeated header key, so the `/r/:path*` rule is listed after the
+  global `/:path*` rule. The page's own `metadata.referrer` stays as it was.
+  `tests/security-headers.test.ts` checks the values and the rule order.
+- **Sign-in / sign-up abuse protection is a future manual Vercel WAF configuration.**
+  It is **not yet configured**, and no application-level rate limiter exists. When
+  the project is on Vercel, create one combined rate-limiting rule in the dashboard
+  (Project → Firewall → Configure → + New Rule): `(Request Path = /sign-in OR
+  Request Path = /sign-up) AND (Method = POST)`. Next.js Server Actions post to the
+  current page path, so those two paths are the targets. Do **not** include
+  `/api/health`: it matches neither path, and the daily cron must never be limited.
+  Use the `IP` counting key with `Fixed Window` (the only algorithm on Hobby) and a
+  generous threshold — for example 60–100 requests per 60 seconds — because a whole
+  school or campus can share one IP address; a tight limit would lock out a class.
+  Vercel counts per region, so one IP reaching several regions can exceed the
+  configured limit in a single region. Start with the `Log` action (no blocking),
+  review real traffic in the Firewall overview, and only then switch to the default
+  `Too Many Requests (429)` action. Publishing a firewall change applies it to the
+  production deployment, so enforce it only after the rule has been reviewed in Log
+  mode. Hobby allows one WAF rate-limiting rule per project, so one combined rule is
+  the right shape. Actual enforcement and testing must happen after a Vercel
+  deployment exists.
 
 ## 11. Decisions and trade-offs
 
@@ -344,7 +375,17 @@ been verified. The notes below describe the intended setup.
 
 ## 12. Known limitations
 
-- No rate limiting or account lockout on sign-in or sign-up.
+- No rate limiting or account lockout on sign-in or sign-up. The planned Vercel WAF
+  rule (section 10) has not been configured; it is a manual step after a deployment
+  exists.
+- **No Content-Security-Policy header.** CSP is deferred as a later hardening item.
+  Next.js injects inline scripts (the RSC streaming payload and Server Action
+  references) and the app uses inline `style` attributes, so a real CSP needs a
+  nonce or hash policy with `'strict-dynamic'`. Nonces must be generated per request
+  in a proxy (`src/proxy.ts`) and require dynamic rendering for every page, while the
+  Next.js guide states that Partial Prerendering is incompatible with nonce-based CSP;
+  this app has `cacheComponents: true` and `partialPrefetching: true` enabled. It
+  therefore needs separate preview testing and was not added in this phase.
 - No email verification.
 - No password reset.
 - Stretch items S1 (detect and log tab switching) and S2 (a score card image people
