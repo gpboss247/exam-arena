@@ -16,7 +16,7 @@ This file adds decisions on top of `PROJECT_BRIEF.md`. The requirements R1 to R6
 
 | Package | Version | Purpose |
 |---------|---------|---------|
-| `next` | `16.4.6` | Framework |
+| `next` | `16.5.3` | Framework |
 | `react` | `19.3.0` | UI runtime |
 | `react-dom` | `19.3.0` | UI runtime |
 | `tailwindcss` | `4.3.3` | Styling |

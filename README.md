@@ -406,12 +406,52 @@ been verified. The notes below describe the intended setup.
     uses to serve requests.
   Prisma stays at 7.10.1, and `prisma validate` and `prisma generate` were
   verified with the overridden `effect`.
+- **December 2026 Next.js security remediation (Phase 11-3).** The December 15,
+  2026 Next.js security release patched eight advisories in `next@16.5.2`. This
+  repository was upgraded to `next@16.5.3` and `eslint-config-next@16.5.3`
+  (16.5.3 was released on December 17, 2026 and is the latest stable 16.x release;
+  it is a descendant of 16.5.2 and therefore contains all eight fixes). `react`
+  and `react-dom` stay at `19.3.0`, Node stays at `24.x`, and the `cross-spawn`
+  and `effect` overrides above are unchanged. The eight official Next.js
+  advisories, all patched in 16.5.2:
+  - GHSA-4f2j-f7g9-g3gf (CVE-2026-154798, High) — platform credential disclosure
+    via Server Action redirect chains.
+  - GHSA-rq6j-fh97-5944 (CVE-2026-154808, High) — unsafe `distDir` exposes
+    private build artifacts and Server Action encryption keys.
+  - GHSA-v7pf-f7p7-pj9g (CVE-2026-154810, Moderate) — cross-site scripting via
+    cross-origin link prefetch in the App Router.
+  - GHSA-v3w4-h9c5-whmh (CVE-2026-154809, Moderate) — authorization bypass in
+    middleware (proxy) via duplicate query parameters.
+  - GHSA-7v27-pfr2-q832 (CVE-2026-154799, High) — denial of service in
+    self-hosted image optimization (PNG).
+  - GHSA-8887-pcm3-cj28 (CVE-2026-154800, High) — denial of service in image
+    optimization via a crafted TIFF image.
+  - GHSA-88fg-wmqf-r2vf (CVE-2026-154801, High) — unauthenticated denial of
+    service in automatic HEAD handling of streaming Route Handlers.
+  - GHSA-ccxq-p9j9-rxm5 (CVE-2026-154807, Moderate) — Turbopack font fetching
+    trusts compromised certificate authorities.
+  The upgrade adds one new transitive dependency, `@next/safe-image-optimization`
+  `0.0.5` (exact pin, pulled in by `next`), a safer image optimization library
+  built on memory-safe Rust decoders with per-platform optional binaries; it runs
+  no install script and needs no `allowScripts` entry. `sharp` moves 0.35.5 →
+  0.35.6, `@swc/helpers` 0.5.23 → 0.5.24 and `@next/env` 16.4.6 → 16.5.3 with the
+  rest of the `next` packages. **Exposure note:** the Turbopack font-certificate
+  condition does exist in this application — `src/app/layout.tsx` loads Sora and
+  Inter through `next/font/google` and the project builds with Turbopack
+  (`next.config.ts`), so the build fetches Google Fonts through the path that
+  advisory addresses. No `distDir`, no middleware/proxy, no `next/image` usage and
+  no streaming Route Handler are present, so the other conditions were not met.
+  `npm audit --omit=dev` reports 0 vulnerabilities after the upgrade; `npm audit`
+  still reports the single Low `minimatch` advisory listed next, which is separate
+  from these eight fixes.
 - **Remaining advisory (accepted, outside this task's scope).** `npm audit` still
   reports one Low advisory: GHSA-3924-r96c-gp9w (CVE-2026-141514) in
-  `minimatch@11.0.9`, reached through `eslint-config-next@16.4.6 →
+  `minimatch@11.0.9`, reached through `eslint-config-next@16.5.3 →
   typescript-eslint@8.74.0 → @typescript-eslint/typescript-estree@8.74.0 →
   minimatch` (patched in 11.0.10). It is development-only; `npm audit --omit=dev`
-  reports no advisories.
+  reports no advisories. This advisory is **not** one of the eight Next.js
+  advisories fixed by the December 2026 upgrade described above, and the upgrade
+  did not change it.
 - Free Supabase projects can pause after a period of inactivity (see section 10).
 - The gaps listed under section 3: no automated test for the fixed 10-question
   count, no automated route test for the private-window share card, no automated
