@@ -14,6 +14,7 @@
     "db:generate": "prisma generate --config prisma7.config.ts",
     "db:migrate": "node scripts/check-db-env.mjs --dev && prisma migrate dev --name init --config prisma7.config.ts",
     "db:migrate:test": "node scripts/check-db-env.mjs --test && prisma migrate deploy --config prisma7.test.config.ts",
+    "db:migrate:prod": "node scripts/check-db-env.mjs --prod && prisma migrate deploy --config prisma7.prod.config.ts",
     "db:seed": "tsx prisma/seed.ts",
     "db:check": "tsx scripts/db-check.ts",
     "quiz:close": "tsx scripts/quiz-close.ts",
