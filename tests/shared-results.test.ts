@@ -254,6 +254,49 @@ test("a token returns the display name of its own user, and an in-progress attem
   expect(row.submittedAt).toBeNull();
 });
 
+test("a legacy attempt with no recorded total keeps exactly five fields and a null total", async () => {
+  const fixture = await startFixtureAttempt(3);
+  const submitted = await submitFixtureAttempt(fixture);
+
+  await registry.clearAttemptSnapshots(fixture.attemptId);
+
+  const shared = await getSharedResult(submitted.shareToken);
+  expect(shared).not.toBeNull();
+  if (shared === null) {
+    return;
+  }
+
+  // The contract is unchanged: still exactly five keys.
+  expect(Object.keys(shared).sort()).toEqual([
+    "completedAt",
+    "displayName",
+    "quizTitle",
+    "score",
+    "total",
+  ]);
+
+  // The denominator is not fabricated: it is null for a legacy attempt.
+  expect(shared.total).toBeNull();
+  expect(shared.score).toBe(2);
+  expect(shared.displayName).toBe("Fixture S.");
+  expect(shared.quizTitle).toBe(fixture.title);
+  expect(findForbiddenKeys(shared)).toEqual([]);
+});
+
+test("a new attempt's shared total is the recorded snapshot, not the quiz's live count", async () => {
+  const fixture = await startFixtureAttempt(3);
+  const submitted = await submitFixtureAttempt(fixture);
+
+  // Add a question after the attempt was created: the share card must not move.
+  await prisma.question.create({
+    data: { quizId: fixture.quizId, position: 4, text: "A question added after the attempt." },
+  });
+
+  const shared = await getSharedResult(submitted.shareToken);
+  expect(shared).not.toBeNull();
+  expect(shared?.total).toBe(3);
+});
+
 test("isValidShareToken accepts a generated token and rejects the malformed inputs", () => {
   expect(isValidShareToken(randomBytes(16).toString("base64url"))).toBe(true);
   expect(isValidShareToken("a".repeat(16))).toBe(true);

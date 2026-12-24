@@ -126,17 +126,28 @@ export default async function SharedResultPage({ params }: { params: Promise<{ t
                 <div className="my-space-md flex flex-col items-center justify-center">
                   <div className="font-display-lg text-[56px] leading-[60px] font-bold tracking-tight tabular-nums text-white sm:text-[72px] sm:leading-[76px]">
                     {result.score}
-                    <span className="text-[36px] font-normal text-outline-variant sm:text-[48px]">/</span>
-                    {result.total}
+                    {result.total !== null ? (
+                      <>
+                        <span className="text-[36px] font-normal text-outline-variant sm:text-[48px]">/</span>
+                        {result.total}
+                      </>
+                    ) : null}
                   </div>
                   <span className="mt-space-xs text-center font-label-md text-label-md uppercase tracking-widest text-outline-variant sm:font-label-sm sm:text-label-sm">
                     Server-Calculated Score
                   </span>
+                  {result.total === null ? (
+                    <span className="mt-space-xs text-center font-body-md text-body-md text-outline-variant sm:font-body-sm sm:text-body-sm">
+                      Question total not recorded
+                    </span>
+                  ) : null}
                 </div>
 
-                <div className="my-space-md w-full max-w-[280px]">
-                  <ScoreBar score={result.score} total={result.total} />
-                </div>
+                {result.total !== null && result.total > 0 ? (
+                  <div className="my-space-md w-full max-w-[280px]">
+                    <ScoreBar score={result.score} total={result.total} />
+                  </div>
+                ) : null}
 
                 <div className="mt-space-md flex max-w-full flex-wrap items-center justify-center gap-x-space-xs gap-y-1 text-outline-variant">
                   <IconCalendar className="h-4 w-4 shrink-0" />

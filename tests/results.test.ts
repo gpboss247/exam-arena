@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "vitest";
 
 import { startAttempt } from "../src/server/attempts";
 import { prisma } from "../src/server/db";
-import { getAttemptResult, listMyResults } from "../src/server/results";
+import { evaluateResult, getAttemptResult, listMyResults } from "../src/server/results";
 import { submitAttempt } from "../src/server/submissions";
 
 import { createFixtureRegistry } from "./helpers/fixtures";
@@ -263,4 +263,301 @@ test("an empty submission gives answeredCount 0", async () => {
   expect(result.answeredCount).toBe(0);
   expect(result.score).toBe(0);
   expect(result.total).toBe(3);
+});
+
+/** A started attempt on a fixture quiz with the given pass mark. */
+async function startWithPassMark(questionCount: number, passPercentage: number | null) {
+  const user = await registry.createUser();
+  const quiz = await registry.createQuiz({ questionCount, passPercentage });
+
+  const started = await startAttempt(user.userId, quiz.slug);
+  expect(started.status).toBe("started");
+  if (started.status !== "started") {
+    throw new Error("Fixture attempt could not be started.");
+  }
+  registry.registerAttempt(started.attemptId);
+
+  return { userId: user.userId, quiz, attemptId: started.attemptId };
+}
+
+test("a 15-question quiz with a 60% pass mark: 9 correct passes and 8 correct fails", async () => {
+  // 9 correct.
+  const passing = await startWithPassMark(15, 60);
+  const passingAnswers = passing.quiz.questions.slice(0, 9).map((question) => ({
+    questionId: question.questionId,
+    optionId: question.correctOptionId,
+  }));
+  expect((await submitAttempt(passing.userId, passing.quiz.slug, passingAnswers)).status).toBe(
+    "submitted",
+  );
+
+  const passingResult = await getAttemptResult(passing.userId, passing.quiz.slug);
+  expect(passingResult).not.toBeNull();
+  if (passingResult === null) {
+    return;
+  }
+  expect(passingResult.score).toBe(9);
+  expect(passingResult.total).toBe(15);
+  expect(passingResult.passPercentage).toBe(60);
+  const passingEvaluation = evaluateResult({
+    score: passingResult.score,
+    totalQuestions: passingResult.total,
+    passPercentage: passingResult.passPercentage,
+    answeredCount: passingResult.answeredCount,
+  });
+  expect(passingEvaluation.passFail).toBe("passed");
+  expect(passingEvaluation.percentage).toBe(60);
+
+  // 8 correct.
+  const failing = await startWithPassMark(15, 60);
+  const failingAnswers = failing.quiz.questions.slice(0, 8).map((question) => ({
+    questionId: question.questionId,
+    optionId: question.correctOptionId,
+  }));
+  expect((await submitAttempt(failing.userId, failing.quiz.slug, failingAnswers)).status).toBe(
+    "submitted",
+  );
+
+  const failingResult = await getAttemptResult(failing.userId, failing.quiz.slug);
+  expect(failingResult).not.toBeNull();
+  if (failingResult === null) {
+    return;
+  }
+  expect(failingResult.score).toBe(8);
+  const failingEvaluation = evaluateResult({
+    score: failingResult.score,
+    totalQuestions: failingResult.total,
+    passPercentage: failingResult.passPercentage,
+    answeredCount: failingResult.answeredCount,
+  });
+  expect(failingEvaluation.passFail).toBe("failed");
+  expect(failingEvaluation.percentage).toBe(53);
+});
+
+test("both snapshots are written at attempt creation and a later quiz change does not alter them", async () => {
+  const user = await registry.createUser();
+  const quiz = await registry.createQuiz({ questionCount: 3, passPercentage: 60 });
+
+  const started = await startAttempt(user.userId, quiz.slug);
+  expect(started.status).toBe("started");
+  if (started.status !== "started") {
+    return;
+  }
+  registry.registerAttempt(started.attemptId);
+
+  // The snapshots exist the moment the attempt exists, before any submission.
+  const created = await prisma.attempt.findUniqueOrThrow({
+    where: { id: started.attemptId },
+    select: { totalQuestions: true, passPercentage: true, submittedAt: true },
+  });
+  expect(created.submittedAt).toBeNull();
+  expect(created.totalQuestions).toBe(3);
+  expect(created.passPercentage).toBe(60);
+
+  // Change the quiz afterwards: the pass mark rises to 70% and a question is
+  // added. The attempt keeps the 60% snapshot it was created with.
+  await prisma.quiz.update({
+    where: { id: quiz.quizId },
+    data: { passPercentage: 70 },
+  });
+  await prisma.question.create({
+    data: { quizId: quiz.quizId, position: 4, text: "A question added after the attempt." },
+  });
+
+  // Submit two right and one wrong: score 2 of 3.
+  const [q1, q2, q3] = quiz.questions;
+  const submitted = await submitAttempt(user.userId, quiz.slug, [
+    { questionId: q1.questionId, optionId: q1.correctOptionId },
+    { questionId: q2.questionId, optionId: q2.correctOptionId },
+    { questionId: q3.questionId, optionId: q3.wrongOptionId },
+  ]);
+  expect(submitted.status).toBe("submitted");
+
+  const result = await getAttemptResult(user.userId, quiz.slug);
+  expect(result).not.toBeNull();
+  if (result === null) {
+    return;
+  }
+
+  // The stored attempt keeps the snapshots it was created with: 2 of 3 is 66%
+  // and passes against the recorded 60%, even though the quiz now requires 70%.
+  expect(result.total).toBe(3);
+  expect(result.passPercentage).toBe(60);
+  const evaluation = evaluateResult({
+    score: result.score,
+    totalQuestions: result.total,
+    passPercentage: result.passPercentage,
+    answeredCount: result.answeredCount,
+  });
+  expect(evaluation.passFail).toBe("passed");
+  expect(evaluation.percentage).toBe(66);
+});
+
+test("not_set: a recorded total with no pass mark reports not_set, never passed or failed", async () => {
+  const fixture = await startWithPassMark(3, 60);
+
+  const [q1, q2, q3] = fixture.quiz.questions;
+  expect(
+    (
+      await submitAttempt(fixture.userId, fixture.quiz.slug, [
+        { questionId: q1.questionId, optionId: q1.correctOptionId },
+        { questionId: q2.questionId, optionId: q2.correctOptionId },
+        { questionId: q3.questionId, optionId: q3.correctOptionId },
+      ])
+    ).status,
+  ).toBe("submitted");
+
+  // Clear the pass mark only: the denominator stays recorded.
+  await registry.setAttemptSnapshot(fixture.attemptId, { passPercentage: null });
+
+  const result = await getAttemptResult(fixture.userId, fixture.quiz.slug);
+  expect(result).not.toBeNull();
+  if (result === null) {
+    return;
+  }
+
+  expect(result.total).toBe(3);
+  expect(result.passPercentage).toBeNull();
+  const evaluation = evaluateResult({
+    score: result.score,
+    totalQuestions: result.total,
+    passPercentage: result.passPercentage,
+    answeredCount: result.answeredCount,
+  });
+  expect(evaluation.passFail).toBe("not_set");
+  expect(evaluation.percentage).toBe(100);
+  expect(evaluation.unansweredCount).toBe(0);
+});
+
+test("not_recorded: a legacy attempt has no total, no percentage, no unanswered count and no pass/fail", async () => {
+  const fixture = await startWithPassMark(3, 60);
+  const [q1, q2, q3] = fixture.quiz.questions;
+  expect(
+    (
+      await submitAttempt(fixture.userId, fixture.quiz.slug, [
+        { questionId: q1.questionId, optionId: q1.correctOptionId },
+        { questionId: q2.questionId, optionId: q2.correctOptionId },
+        { questionId: q3.questionId, optionId: q3.wrongOptionId },
+      ])
+    ).status,
+  ).toBe("submitted");
+
+  await registry.clearAttemptSnapshots(fixture.attemptId);
+
+  const result = await getAttemptResult(fixture.userId, fixture.quiz.slug);
+  expect(result).not.toBeNull();
+  if (result === null) {
+    return;
+  }
+
+  expect(result.total).toBeNull();
+  expect(result.passPercentage).toBeNull();
+  expect(result.score).toBe(2);
+  expect(result.answeredCount).toBe(3);
+
+  const evaluation = evaluateResult({
+    score: result.score,
+    totalQuestions: result.total,
+    passPercentage: result.passPercentage,
+    answeredCount: result.answeredCount,
+  });
+  expect(evaluation.passFail).toBe("not_recorded");
+  expect(evaluation.percentage).toBeNull();
+  expect(evaluation.unansweredCount).toBeNull();
+  expect(evaluation.incorrectCount).toBe(1);
+
+  // The same attempt in My Results keeps a null total.
+  const list = await listMyResults(fixture.userId);
+  const entry = list.find((row) => row.slug === fixture.quiz.slug);
+  expect(entry).toBeDefined();
+  expect(entry?.total).toBeNull();
+});
+
+test("unanswered questions are counted as unanswered, never as incorrect", async () => {
+  const fixture = await startWithPassMark(3, 60);
+  const [q1] = fixture.quiz.questions;
+
+  // Only question 1 is answered, and it is correct.
+  expect(
+    (
+      await submitAttempt(fixture.userId, fixture.quiz.slug, [
+        { questionId: q1.questionId, optionId: q1.correctOptionId },
+      ])
+    ).status,
+  ).toBe("submitted");
+
+  const result = await getAttemptResult(fixture.userId, fixture.quiz.slug);
+  expect(result).not.toBeNull();
+  if (result === null) {
+    return;
+  }
+
+  const evaluation = evaluateResult({
+    score: result.score,
+    totalQuestions: result.total,
+    passPercentage: result.passPercentage,
+    answeredCount: result.answeredCount,
+  });
+  expect(result.score).toBe(1);
+  expect(result.answeredCount).toBe(1);
+  expect(evaluation.incorrectCount).toBe(0);
+  expect(evaluation.unansweredCount).toBe(2);
+  expect(evaluation.passFail).toBe("failed");
+});
+
+test("a zero-question attempt produces no percentage and no pass/fail, and keeps its score", async () => {
+  const fixture = await startWithPassMark(0, 60);
+
+  const submitted = await submitAttempt(fixture.userId, fixture.quiz.slug, []);
+  expect(submitted.status).toBe("submitted");
+
+  const result = await getAttemptResult(fixture.userId, fixture.quiz.slug);
+  expect(result).not.toBeNull();
+  if (result === null) {
+    return;
+  }
+
+  expect(result.total).toBe(0);
+  expect(result.score).toBe(0);
+  expect(result.passPercentage).toBe(60);
+
+  const evaluation = evaluateResult({
+    score: result.score,
+    totalQuestions: result.total,
+    passPercentage: result.passPercentage,
+    answeredCount: result.answeredCount,
+  });
+  expect(evaluation.percentage).toBeNull();
+  expect(evaluation.passFail).toBe("not_applicable");
+  expect(evaluation.unansweredCount).toBe(0);
+});
+
+test("the database rejects pass marks and question totals outside the allowed range", async () => {
+  const quiz = await registry.createQuiz({ questionCount: 1, passPercentage: 60 });
+
+  for (const bad of [0, 101, -5]) {
+    await expect(
+      prisma.quiz.update({ where: { id: quiz.quizId }, data: { passPercentage: bad } }),
+    ).rejects.toThrow();
+  }
+
+  // NULL stays allowed.
+  await prisma.quiz.update({ where: { id: quiz.quizId }, data: { passPercentage: null } });
+
+  const user = await registry.createUser();
+  const started = await startAttempt(user.userId, quiz.slug);
+  expect(started.status).toBe("started");
+  if (started.status !== "started") {
+    return;
+  }
+  registry.registerAttempt(started.attemptId);
+
+  for (const bad of [0, 101, -5]) {
+    await expect(
+      prisma.attempt.update({ where: { id: started.attemptId }, data: { passPercentage: bad } }),
+    ).rejects.toThrow();
+  }
+  await expect(
+    prisma.attempt.update({ where: { id: started.attemptId }, data: { totalQuestions: -1 } }),
+  ).rejects.toThrow();
 });

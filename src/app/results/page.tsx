@@ -74,7 +74,7 @@ export default async function ResultsPage() {
                       {result.title}
                     </h2>
                     <p className="font-headline-lg text-headline-lg font-bold tabular-nums text-on-secondary-fixed">
-                      {result.score}/{result.total}
+                      {result.total !== null ? `${result.score}/${result.total}` : result.score}
                     </p>
                     <p className="font-label-md text-label-md text-on-surface-variant">
                       {dateFormatter.format(result.submittedAt)}

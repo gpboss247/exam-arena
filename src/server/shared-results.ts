@@ -7,8 +7,13 @@ import { prisma } from "./db";
  * This module never reads a session, a cookie or a header. The share token is
  * the only identifier it accepts, and the returned object carries exactly the
  * five fields the public share card renders: display name, quiz title, score,
- * question count and completion date. No id, email, password hash, token or
- * answer can reach a component, a prop or the rendered HTML.
+ * question count and completion date. No id, email, password hash, token,
+ * answer, pass mark or pass/fail outcome can reach a component, a prop or the
+ * rendered HTML.
+ *
+ * `total` is the attempt's recorded question-count snapshot. It is null for a
+ * legacy attempt whose denominator was never recorded, and the page renders
+ * that truthfully rather than inventing a denominator.
  *
  * This page makes no time decision, so no clock is read here.
  */
@@ -17,7 +22,7 @@ export type SharedResult = {
   readonly displayName: string;
   readonly quizTitle: string;
   readonly score: number;
-  readonly total: number;
+  readonly total: number | null;
   readonly completedAt: Date;
 };
 
@@ -26,7 +31,7 @@ type SharedResultRow = {
   displayName: string;
   quizTitle: string;
   score: number | null;
-  total: number;
+  total: number | null;
   completedAt: Date;
 };
 
@@ -52,7 +57,7 @@ export function isValidShareToken(value: string): boolean {
  *
  * One `$queryRaw`, token bound as a parameter, quoted identifiers, explicit
  * column list: display name (never the full name or the email), the quiz title,
- * the attempt score, a subquery for the quiz's question count and the
+ * the attempt score, the attempt's recorded question-count snapshot and the
  * submission time. `submittedAt IS NOT NULL` means an in-progress attempt can
  * never be shared.
  */
@@ -62,13 +67,11 @@ export async function getSharedResult(token: string): Promise<SharedResult | nul
   }
 
   const rows = await prisma.$queryRaw<SharedResultRow[]>`
-    SELECT "User"."displayName"    AS "displayName",
-           "Quiz"."title"          AS "quizTitle",
-           "Attempt"."score"       AS "score",
-           (SELECT count(*)::int
-              FROM "Question"
-             WHERE "Question"."quizId" = "Quiz"."id") AS "total",
-           "Attempt"."submittedAt" AS "completedAt"
+    SELECT "User"."displayName"       AS "displayName",
+           "Quiz"."title"             AS "quizTitle",
+           "Attempt"."score"          AS "score",
+           "Attempt"."totalQuestions" AS "total",
+           "Attempt"."submittedAt"    AS "completedAt"
     FROM "Attempt"
     JOIN "User" ON "User"."id" = "Attempt"."userId"
     JOIN "Quiz" ON "Quiz"."id" = "Attempt"."quizId"
@@ -83,15 +86,16 @@ export async function getSharedResult(token: string): Promise<SharedResult | nul
 
   const row = rows[0];
 
-  // A submitted attempt has a score inside 0..total. Anything else is an
-  // inconsistent stored row: report it without leaking the value.
-  if (
-    row.score === null ||
-    !Number.isSafeInteger(row.score) ||
-    row.score < 0 ||
-    row.score > row.total
-  ) {
+  // A submitted attempt has a non-negative score, and inside 0..total when the
+  // recorded denominator exists. Anything else is an inconsistent stored row:
+  // report it without leaking the value.
+  if (row.score === null || !Number.isSafeInteger(row.score) || row.score < 0) {
     throw new Error(SHARED_RESULT_UNREADABLE_MESSAGE);
+  }
+  if (row.total !== null) {
+    if (!Number.isSafeInteger(row.total) || row.total < 0 || row.score > row.total) {
+      throw new Error(SHARED_RESULT_UNREADABLE_MESSAGE);
+    }
   }
 
   return {

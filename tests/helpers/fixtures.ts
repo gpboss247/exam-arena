@@ -33,6 +33,7 @@ export type CreatedQuiz = {
   readonly quizId: string;
   readonly slug: string;
   readonly timeLimitSeconds: number;
+  readonly passPercentage: number | null;
   readonly questions: readonly CreatedQuestion[];
 };
 
@@ -42,10 +43,18 @@ export type FixtureRegistry = {
     questionCount?: number;
     timeLimitSeconds?: number;
     closesInDays?: number;
+    passPercentage?: number | null;
   }): Promise<CreatedQuiz>;
   registerAttempt(attemptId: string): void;
   expireAttempt(attemptId: string): Promise<void>;
   closeQuiz(quizId: string): Promise<void>;
+  /** Make an attempt look like a legacy attempt: no recorded snapshots. */
+  clearAttemptSnapshots(attemptId: string): Promise<void>;
+  /** Set either or both snapshots directly, for the historical-state tests. */
+  setAttemptSnapshot(
+    attemptId: string,
+    snapshot: { totalQuestions?: number | null; passPercentage?: number | null },
+  ): Promise<void>;
   cleanup(): Promise<void>;
 };
 
@@ -56,6 +65,8 @@ const OPTIONS_PER_QUESTION = 4;
 const EXPIRED_ROWS_MISMATCH =
   "Fixture setup failed: expiring the attempt did not affect exactly one row.";
 const CLOSED_ROWS_MISMATCH = "Fixture setup failed: closing the quiz did not affect exactly one row.";
+const SNAPSHOT_ROWS_MISMATCH =
+  "Fixture setup failed: changing the attempt snapshots did not affect exactly one row.";
 
 function uniqueSuffix(): string {
   return randomUUID().replaceAll("-", "").slice(0, 16);
@@ -119,10 +130,13 @@ export function createFixtureRegistry(prisma: PrismaClient): FixtureRegistry {
     questionCount?: number;
     timeLimitSeconds?: number;
     closesInDays?: number;
+    passPercentage?: number | null;
   }): Promise<CreatedQuiz> {
     const questionCount = options?.questionCount ?? 3;
     const timeLimitSeconds = options?.timeLimitSeconds ?? 900;
     const closesInDays = options?.closesInDays ?? 1;
+    // Default null: existing tests keep exercising the "no pass mark" path.
+    const passPercentage = options?.passPercentage ?? null;
     const suffix = uniqueSuffix();
 
     const quiz = await prisma.quiz.create({
@@ -132,9 +146,10 @@ export function createFixtureRegistry(prisma: PrismaClient): FixtureRegistry {
         description: "Fixture quiz created by the test suite.",
         category: "Fixture",
         timeLimitSeconds,
+        passPercentage,
         closesAt: new Date(Date.now() + closesInDays * 24 * 60 * 60 * 1000),
       },
-      select: { id: true, slug: true, timeLimitSeconds: true },
+      select: { id: true, slug: true, timeLimitSeconds: true, passPercentage: true },
     });
 
     const fixture: QuizFixture = { quizId: quiz.id, questionIds: [], optionIds: [] };
@@ -177,6 +192,7 @@ export function createFixtureRegistry(prisma: PrismaClient): FixtureRegistry {
       quizId: quiz.id,
       slug: quiz.slug,
       timeLimitSeconds: quiz.timeLimitSeconds,
+      passPercentage: quiz.passPercentage,
       questions,
     };
   }
@@ -206,6 +222,50 @@ export function createFixtureRegistry(prisma: PrismaClient): FixtureRegistry {
 
     if (affected !== 1) {
       throw new Error(CLOSED_ROWS_MISMATCH);
+    }
+  }
+
+  /**
+   * Make an attempt look like a legacy attempt: both snapshots are cleared, so
+   * its historical denominator and pass mark are unknown. Nothing else changes.
+   */
+  async function clearAttemptSnapshots(attemptId: string): Promise<void> {
+    const affected = await prisma.$executeRaw`
+      UPDATE "Attempt"
+      SET "totalQuestions" = NULL,
+          "passPercentage" = NULL
+      WHERE "id" = ${attemptId}
+    `;
+
+    if (affected !== 1) {
+      throw new Error(SNAPSHOT_ROWS_MISMATCH);
+    }
+  }
+
+  /**
+   * Set either or both snapshots on an attempt, for the historical-state tests.
+   * Only the keys supplied are written, so a test can produce `not_set` by
+   * clearing the pass mark alone.
+   */
+  async function setAttemptSnapshot(
+    attemptId: string,
+    snapshot: { totalQuestions?: number | null; passPercentage?: number | null },
+  ): Promise<void> {
+    const hasTotal = snapshot.totalQuestions !== undefined;
+    const hasPass = snapshot.passPercentage !== undefined;
+
+    const total = hasTotal ? snapshot.totalQuestions ?? null : null;
+    const pass = hasPass ? snapshot.passPercentage ?? null : null;
+
+    const affected = await prisma.$executeRaw`
+      UPDATE "Attempt"
+      SET "totalQuestions" = CASE WHEN ${hasTotal} THEN ${total}::int ELSE "totalQuestions" END,
+          "passPercentage" = CASE WHEN ${hasPass} THEN ${pass}::int ELSE "passPercentage" END
+      WHERE "id" = ${attemptId}
+    `;
+
+    if (affected !== 1) {
+      throw new Error(SNAPSHOT_ROWS_MISMATCH);
     }
   }
 
@@ -329,6 +389,8 @@ export function createFixtureRegistry(prisma: PrismaClient): FixtureRegistry {
     registerAttempt,
     expireAttempt,
     closeQuiz,
+    clearAttemptSnapshots,
+    setAttemptSnapshot,
     cleanup,
   };
 }

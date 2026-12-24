@@ -51,6 +51,8 @@ type SeedQuiz = {
   category: string;
   description: string;
   timeLimitSeconds: number;
+  // Approved pass mark for every initial quiz: 60%, configurable per quiz.
+  passPercentage: number;
   questions: SeedQuestion[];
 };
 
@@ -63,6 +65,7 @@ const quizzes: SeedQuiz[] = [
     description:
       "Test your core understanding of HTML5 semantics, CSS layout systems, and modern JavaScript.",
     timeLimitSeconds: 900,
+    passPercentage: 60,
     questions: [
       {
         text: "Which HTML element represents the dominant content of the body of a page?",
@@ -138,6 +141,7 @@ const quizzes: SeedQuiz[] = [
     description:
       "A timed cross-disciplinary assessment covering science, world history, logic, and current affairs.",
     timeLimitSeconds: 720,
+    passPercentage: 60,
     questions: [
       {
         text: "What is the chemical symbol for gold?",
@@ -245,6 +249,7 @@ async function seedQuiz(quiz: SeedQuiz, closesAt: Date): Promise<"created" | "sk
       description: quiz.description,
       category: quiz.category,
       timeLimitSeconds: quiz.timeLimitSeconds,
+      passPercentage: quiz.passPercentage,
       closesAt,
       questions: {
         create: quiz.questions.map((question, index) => ({

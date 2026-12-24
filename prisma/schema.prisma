@@ -46,18 +46,24 @@ model Quiz {
   category         String
   timeLimitSeconds Int
   closesAt         DateTime   @db.Timestamptz(3)
+  // Configured pass mark, 1 to 100. NULL means no pass mark is configured.
+  // A database CHECK constraint (migration 20261221090000_p1_...) allows
+  // NULL or an integer between 1 and 100.
+  passPercentage   Int?
   questions        Question[]
   attempts         Attempt[]
 }
 
 model Question {
-  id       String          @id @default(cuid())
-  quizId   String
-  position Int
-  text     String
-  quiz     Quiz            @relation(fields: [quizId], references: [id])
-  options  Option[]
-  answers  AttemptAnswer[]
+  id          String          @id @default(cuid())
+  quizId      String
+  position    Int
+  text        String
+  // Short explanation, shown only in the authorized answer review.
+  explanation String?
+  quiz        Quiz            @relation(fields: [quizId], references: [id])
+  options     Option[]
+  answers     AttemptAnswer[]
 
   @@index([quizId])
 }
@@ -83,6 +89,14 @@ model Attempt {
   deadlineAt DateTime        @db.Timestamptz(3)
   submittedAt DateTime?      @db.Timestamptz(3)
   score      Int?
+  // Snapshots written when the attempt row is created, never at submission:
+  // the question count and the quiz pass mark in effect when the student began.
+  // NULL means the attempt predates snapshots (legacy) and its denominator and
+  // pass mark were never recorded. Database CHECK constraints (migration
+  // 20261221090000_p1_...) allow NULL, an integer 1..100 for the pass mark and
+  // a non-negative integer for the question total.
+  totalQuestions  Int?
+  passPercentage  Int?
   // Null until the attempt is accepted; then a random unguessable share token.
   shareToken String?         @unique
   user       User            @relation(fields: [userId], references: [id])

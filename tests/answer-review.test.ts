@@ -105,6 +105,27 @@ test("before the quiz closes the review is not_available with only a status key"
   expect(Object.keys(result)).toEqual(["status"]);
 });
 
+test("before the quiz closes no explanation can reach the caller, even when one is stored", async () => {
+  const fixture = await startFixtureAttempt(3);
+  await submitTwoRightOneWrong(fixture);
+
+  // Store explanations on the fixture questions while the quiz is still open.
+  for (const question of fixture.questions) {
+    await prisma.question.update({
+      where: { id: question.questionId },
+      data: { explanation: `Fixture explanation for ${question.questionId}.` },
+    });
+  }
+
+  const result = await getAnswerReview(fixture.userId, fixture.slug);
+  expect(result).toEqual({ status: "not_available" });
+  expect(JSON.stringify(result)).not.toContain("Fixture explanation");
+
+  // The result query exposes no explanation either.
+  const stored = await getAttemptResult(fixture.userId, fixture.slug);
+  expect(JSON.stringify(stored)).not.toContain("Fixture explanation");
+});
+
 test("after closeQuiz the review is available with the stored score and the answer key", async () => {
   const fixture = await startFixtureAttempt(3);
   await submitTwoRightOneWrong(fixture);
@@ -147,6 +168,52 @@ test("after closeQuiz the review is available with the stored score and the answ
   expect(result.review.questions.filter((question) => question.wasCorrect)).toHaveLength(
     result.review.score,
   );
+  expect(result.review.score).toBe(2);
+});
+
+test("after close an explanation is returned where one exists and null where it does not", async () => {
+  const fixture = await startFixtureAttempt(3);
+  await submitTwoRightOneWrong(fixture);
+
+  // Question 1 has an explanation; questions 2 and 3 have none.
+  await prisma.question.update({
+    where: { id: fixture.questions[0].questionId },
+    data: { explanation: "Fixture explanation for question 1." },
+  });
+
+  expect((await closeQuiz(fixture.slug))?.isClosed).toBe(true);
+
+  const result = await getAnswerReview(fixture.userId, fixture.slug);
+  expect(result.status).toBe("available");
+  if (result.status !== "available") {
+    return;
+  }
+
+  expect(result.review.questionCount).toBe(3);
+  expect(result.review.total).toBe(3);
+
+  expect(result.review.questions[0].explanation).toBe("Fixture explanation for question 1.");
+  expect(result.review.questions[1].explanation).toBeNull();
+  expect(result.review.questions[2].explanation).toBeNull();
+});
+
+test("a legacy attempt's review keeps a null total while questionCount reports the reviewed questions", async () => {
+  const fixture = await startFixtureAttempt(3);
+  await submitTwoRightOneWrong(fixture);
+
+  await registry.clearAttemptSnapshots(fixture.attemptId);
+
+  expect((await closeQuiz(fixture.slug))?.isClosed).toBe(true);
+
+  const result = await getAnswerReview(fixture.userId, fixture.slug);
+  expect(result.status).toBe("available");
+  if (result.status !== "available") {
+    return;
+  }
+
+  // The two numbers are kept separate: no fabricated denominator.
+  expect(result.review.total).toBeNull();
+  expect(result.review.questionCount).toBe(3);
   expect(result.review.score).toBe(2);
 });
 

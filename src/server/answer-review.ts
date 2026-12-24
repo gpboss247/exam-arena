@@ -18,13 +18,18 @@ import { prisma } from "./db";
 export type AnswerReview = {
   title: string;
   score: number;
-  total: number;
+  /** Attempt.totalQuestions snapshot; null for a legacy attempt. */
+  total: number | null;
+  /** The number of questions actually present in this review. */
+  questionCount: number;
   questions: {
     number: number;
     text: string;
     yourAnswer: string | null;
     correctAnswer: string;
     wasCorrect: boolean;
+    /** Short explanation, or null when the question has none. */
+    explanation: string | null;
   }[];
 };
 
@@ -36,10 +41,12 @@ export type AnswerReviewResult =
 /** Rows from the review query. The LEFT JOINs can leave the option side NULL. */
 type AnswerReviewRow = {
   score: number | null;
+  totalQuestions: number | null;
   title: string;
   questionId: string;
   position: number;
   text: string;
+  explanation: string | null;
   yourAnswer: string | null;
   correctAnswer: string | null;
   wasCorrect: boolean | null;
@@ -91,6 +98,9 @@ async function isQuizClosed(slug: string): Promise<boolean | null> {
  * The full review for this user's submitted attempt, or a state that reveals
  * nothing. The WHERE clause carries all four conditions, so "this user",
  * "this quiz", "submitted" and "closed" are enforced by the database.
+ *
+ * `q."explanation"` is selected here and nowhere else in the application, so an
+ * explanation can only reach a student through this gated query.
  */
 export async function getAnswerReview(
   userId: string,
@@ -98,10 +108,12 @@ export async function getAnswerReview(
 ): Promise<AnswerReviewResult> {
   const rows = await prisma.$queryRaw<AnswerReviewRow[]>`
     SELECT a."score"                     AS "score",
+           a."totalQuestions"            AS "totalQuestions",
            qz."title"                    AS "title",
            q."id"                        AS "questionId",
            q."position"                  AS "position",
            q."text"                      AS "text",
+           q."explanation"               AS "explanation",
            chosen."text"                 AS "yourAnswer",
            correct."text"                AS "correctAnswer",
            (chosen."id" = correct."id")  AS "wasCorrect"
@@ -168,6 +180,19 @@ export async function getAnswerReview(
     throw new Error(ANSWER_KEY_UNREADABLE_MESSAGE);
   }
 
+  // The recorded denominator, when the attempt has one, must agree with the
+  // score it stored. A legacy attempt has none and keeps null.
+  const totalQuestions = rows[0].totalQuestions;
+  if (totalQuestions !== null) {
+    if (
+      !Number.isSafeInteger(totalQuestions) ||
+      totalQuestions < 0 ||
+      storedScore > totalQuestions
+    ) {
+      throw new Error(ANSWER_KEY_UNREADABLE_MESSAGE);
+    }
+  }
+
   const questions: AnswerReview["questions"] = [];
   let number = 0;
 
@@ -191,6 +216,8 @@ export async function getAnswerReview(
       correctAnswer: row.correctAnswer,
       // SQL NULL means the student left it blank, which is never correct.
       wasCorrect: row.wasCorrect === true,
+      // A question without an explanation reports null; the page omits the panel.
+      explanation: row.explanation,
     });
   }
 
@@ -199,7 +226,8 @@ export async function getAnswerReview(
     review: {
       title: rows[0].title,
       score: storedScore,
-      total: questions.length,
+      total: totalQuestions,
+      questionCount: questions.length,
       questions,
     },
   };

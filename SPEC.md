@@ -42,16 +42,16 @@ Do not install Prisma 8 release candidates or any other Prisma major version. Ne
 | D1 | Each quiz has exactly 15 single-answer multiple-choice questions. Each question has 4 options, exactly one correct. The approved initial catalogue is 6 quizzes: 90 questions, 360 answer options (section 10). |
 | D2 | Time limits are stored per quiz as `timeLimitSeconds`. Implemented: Web Development Fundamentals = 15 minutes (900 s), General Knowledge Challenge = 12 minutes (720 s). Proposed for the six-quiz catalogue (pending approval, section 11): 12 minutes for General Knowledge Challenge and Mathematics and Logical Reasoning; 15 minutes for the four technical quizzes. |
 | D3 | Scoring: 1 point per correct answer, 0 for unanswered or wrong. Score is an integer out of the quiz's question count (15 for the initial catalogue), calculated only on the server. |
-| D4 | **Starting a quiz creates the attempt.** `startedAt` is the database time (SQL `now()`), `deadlineAt = startedAt + timeLimitSeconds`. There is a database UNIQUE constraint on (userId, quizId). Starting again while the attempt is still in progress returns the same attempt (resume). If the insert hits the unique constraint, load the existing attempt and treat it as a resume. |
+| D4 | **Starting a quiz creates the attempt.** Creation runs in one interactive transaction, in this order: (1) `SELECT … FOR SHARE` on the relevant `Quiz` row, by slug or id — the lock query carries **no** closure predicate; (2) an early closure check after the lock using `clock_timestamp()`, so a lock wait can never let a closed quiz accept a late start; (3) the question count and pass mark are read while the lock is held; (4) the attempt is inserted with both snapshots in the same atomic `INSERT`. `startedAt` and `deadlineAt` both derive from one `statement_timestamp()` in that `INSERT`, so the timer begins **after lock acquisition**, not at transaction start (`now()` is frozen at transaction start and must not be used here). The `INSERT` also enforces `clock_timestamp() < closesAt` on the locked row as a final authoritative closure gate, because row locking prevents concurrent changes to `closesAt` but cannot stop time advancing. There is a database UNIQUE constraint on (userId, quizId). Starting again while the attempt is still in progress returns the same attempt (resume); an existing attempt is always resolved before a closure refusal, so a closed quiz refuses only new attempts. If the insert hits the unique constraint, load the existing attempt and treat it as a resume. |
 | D5 | **Second attempt:** if the attempt is already submitted, starting is refused (screen 07). If the attempt has passed its deadline without being submitted, starting is refused with the Time Expired screen (08). |
 | D6 | **Submit** is one atomic step, inside a transaction. Accept only if `submittedAt IS NULL` and the database clock is at or before `deadlineAt`. Inside a transaction use `clock_timestamp()`, not `now()`, because `now()` is frozen at the start of the transaction. No grace period. A late submit is refused, stores no score, and still counts as the user's one attempt. Submitting an already-submitted attempt changes nothing and returns the existing result. |
 | D7 | The browser timer is cosmetic. The server sends `secondsRemaining` when the page loads. The client anchors a deadline as `Date.now() + secondsRemaining * 1000` and recomputes the remaining time from the wall clock on every tick and when the tab becomes visible again (`performance.now()` is not used because it can pause while a device sleeps). Changing the device clock can only change the displayed time, never the server's decision. Because a request needs time to reach the server, the client submits automatically when the displayed time reaches `AUTO_SUBMIT_LEAD_SECONDS` (8 seconds) and locks the answers from that moment. The server never adds a grace period and alone decides whether a submission is accepted. A manual submit is not affected. |
-| D8 | A quiz is **closed** when database `now() >= closesAt`. Correct answers and the review screen exist only for closed quizzes. New attempts on a closed quiz are refused ("This quiz has closed and is no longer accepting attempts."). |
+| D8 | A quiz is **closed** when database `now() >= closesAt`. Correct answers and the review screen exist only for closed quizzes. New attempts on a closed quiz are refused ("This quiz has closed and is no longer accepting attempts."). For a read-only check, `now()` is enough. Attempt creation is different: after taking the `Quiz` row lock it re-checks closure with `clock_timestamp()`, and the `INSERT` itself repeats that predicate, so a quiz that closes during a lock wait or while the insert is blocked still refuses the start. |
 | D9 | Auth: email + password (bcryptjs). Sessions are stored in the database; the cookie holds a random token (store only its SHA-256 hash), httpOnly, sameSite=lax, secure in production. Sign-up asks for full name, email, password. Display name = first name + last initial ("Onaimor G."). |
 | D10 | Share: every submitted attempt gets a random unguessable `shareToken` (at least 16 random bytes, base64url). Public page `/r/[token]` needs no sign-in and shows only five fields: display name, quiz title, score, total question count and completion date. The question count comes from the attempt's stored snapshot; it is `NULL` for a legacy attempt whose original denominator was never recorded, and must then be rendered truthfully without a fabricated denominator. Pass/fail is never exposed here. Unknown token gives a friendly not-found page. Add `noindex`. |
 | D11 | Seed data (script, safe to re-run): 15 invented users (shared demo password documented in README), 6 quizzes x 15 questions (90 questions, 360 options), no attempts. Question content must be accurate and unambiguous. The owner will review it. The development seed must not modify the content of an existing quiz if **any** attempt exists for that quiz, whether in progress, submitted or expired (section 12). Production content is loaded by a separate, explicitly invoked command and never by this development seed (section 12). |
 | D12 | Two small scripts: close a quiz now, and reopen a quiz (`closesAt` = 365 days ahead). They exist for the development and demo workflow and are **not** the production availability tool. |
-| D13 | **Snapshots at attempt creation (planned, P1).** `Attempt.totalQuestions` and `Attempt.passPercentage` are written when the attempt row is created, in the same atomic `INSERT`, so a student is assessed against the question count and pass requirements in effect when they begin. Legacy attempts that have no stored denominator stay identifiable as historical results with an unrecorded total. |
+| D13 | **Snapshots at attempt creation (P1; authored locally, database migration and runtime verification pending).** `Attempt.totalQuestions` and `Attempt.passPercentage` are written when the attempt row is created, in the same atomic `INSERT` under the `FOR SHARE` lock on the `Quiz` row (D4), so a student is assessed against the question count and pass requirements in effect when they begin. Legacy attempts that have no stored denominator stay identifiable as historical results with an unrecorded total; no historical value is ever fabricated. |
 | D14 | **Email verification (planned, P2).** A verification token is generated from at least 32 random bytes and only its hash is stored. The emailed link carries the token in a URL fragment, so the token never reaches the server on the initial HTTP GET. Consumption is an explicit POST Server Action that marks the token used in one atomic conditional `UPDATE`; GET must never consume a token. Verification must not become mandatory in production until the provider, sending domain and the real end-to-end flow have been tested (section 12). |
 | D15 | **Migrations are forward-only.** An applied migration must never be edited. Recovery from a bad or partial migration is always a new forward migration; an applied migration is immutable in every database it has reached. |
 
@@ -67,9 +67,9 @@ Do not install Prisma 8 release candidates or any other Prisma major version. Ne
 
 "Expired" is derived (not submitted and deadline passed). Do not store it.
 
-### Planned additive fields (P1, not yet implemented)
+### Additive fields (P1; authored locally, database migration and runtime verification pending)
 
-These four fields are **planned**, are not in the schema today, and are all nullable so existing rows stay valid:
+These four fields are defined by migration `20261221090000_p1_pass_marks_snapshots_explanations`, which is authored locally but has **not** been applied to any database; the migration and its runtime verification are still pending. All four fields are nullable so existing rows stay valid:
 
 | Field | Nullable | Meaning |
 |-------|----------|---------|
@@ -78,21 +78,25 @@ These four fields are **planned**, are not in the schema today, and are all null
 | `Attempt.totalQuestions` | yes | Snapshot of the quiz's question count, written when the attempt is created. `NULL` means the attempt predates snapshots and its historical denominator is unknown. A database CHECK constraint allows `NULL` or a non-negative integer. |
 | `Question.explanation` | yes | Short explanation shown only in the authorized answer review (section 4). |
 
+**Approved pass mark (PD1, approved):** **60% for all six initial quizzes**, configurable separately per quiz. For 15 questions, 9 correct answers pass and 8 fail. The migration sets `Quiz.passPercentage = 60` for the two existing initial quizzes (`general-knowledge-challenge`, `web-development-fundamentals`) only where the value is still `NULL`; this is a configuration update, **not** a historical `Attempt` backfill, and existing `Attempt.passPercentage` and `Attempt.totalQuestions` remain `NULL`.
+
 Snapshot rules:
 
 - The question count and the pass percentage are captured when the attempt is **created**, not when it is submitted (D13). A student is therefore assessed against the question count and pass requirements in effect when they began.
 - Legacy attempts with no stored denominator must never be given a fabricated total or pass/fail outcome.
 - The public share card's `total` may be `NULL` for such attempts (D10) and must be rendered truthfully.
 - Pass/fail is derived on the server from stored integers, never from a client value, and is never exposed on the public share card.
+- Percentage and pass/fail are derived by one pure helper from the stored integers. The pass comparison is exact integer arithmetic (`score * 100` against `passPercentage * totalQuestions`), never a rounded display value. The displayed percentage is floored, so with integer pass marks a failed attempt never displays at or above the pass mark. The incorrect count is derived only by that helper and is not added to the generic result object.
 
 ### Pass/fail eligibility
 
-Pass/fail can be calculated **only** when both `Attempt.passPercentage` and `Attempt.totalQuestions` are recorded **and** `Attempt.totalQuestions > 0`. These four states are distinct and must not be collapsed into one another:
+Pass/fail can be calculated **only** when both `Attempt.passPercentage` and `Attempt.totalQuestions` are recorded **and** `Attempt.totalQuestions > 0`. These five states are distinct and must not be collapsed into one another:
 
 | State | Condition | Meaning |
 |-------|-----------|---------|
 | `not_recorded` | `Attempt.totalQuestions IS NULL` | The historical question-count denominator is unknown. No percentage, no unanswered count and no pass/fail can be produced. |
 | `not_set` | `totalQuestions` is recorded and greater than 0, but `Attempt.passPercentage IS NULL` | The denominator is known, but no pass mark was configured for this attempt. Score and percentage are shown; pass/fail is not. |
+| `not_applicable` | `Attempt.totalQuestions = 0` | A zero-question attempt. No percentage and no pass/fail are produced; the recorded score is displayed as recorded. |
 | `passed` | Both snapshots are recorded and `totalQuestions > 0`, and the score meets or exceeds the recorded pass mark | The student passed under the requirements recorded for the attempt. |
 | `failed` | Both snapshots are recorded and `totalQuestions > 0`, and the score is below the recorded pass mark | The student did not pass under the requirements recorded for the attempt. |
 
@@ -105,8 +109,8 @@ For a zero-question attempt (`Attempt.totalQuestions = 0`) the denominator is no
 | `/` | 01-quiz-lobby | Real quizzes from the database. Card states: Available, Completed (Mint badge, "View Result" button), In progress ("Resume Quiz"), Closed (grey badge). "Explore Quizzes" links to the quiz list on this page (`/#quizzes`). |
 | `/quizzes/[slug]` | 02-quiz-overview | Rules, time limit, "Start Quiz". |
 | `/quizzes/[slug]/attempt` | 03-active-quiz, 04-submit-confirmation | Timer, progress, answers, confirm dialog. Keep answers in client state and mirror them to localStorage so a refresh does not lose them. |
-| `/quizzes/[slug]/result` | 05-results | Own result only. Shows "Review answers" only when the quiz is closed. Planned (P1): score, total, percentage, correct, incorrect and unanswered counts, completion date, time taken, and pass/fail where both snapshots are recorded. See the historical result rendering rules below. |
-| `/quizzes/[slug]/review` | 09-answer-review | Only after close, only for users who submitted. Shows each question, the submitted answer, the correct answer, correct/incorrect/unanswered status, and (planned, P1) the explanation. Unanswered questions state that no answer was submitted. |
+| `/quizzes/[slug]/result` | 05-results | Own result only. Shows "Review answers" only when the quiz is closed. P1 (authored locally; database migration and runtime verification pending): score, recorded total, percentage, correct, incorrect and unanswered counts, the recorded pass mark, completion date, time taken, and pass/fail where both snapshots are recorded. See the historical result rendering rules below. |
+| `/quizzes/[slug]/review` | 09-answer-review | Only after close, only for users who submitted. Shows each question, the submitted answer, the correct answer, correct/incorrect/unanswered status, and the explanation where one exists (P1; authored locally, database migration and runtime verification pending). Unanswered questions state that no answer was submitted. |
 | `/r/[token]` | 06-public-share-card | Public. Exactly the five fields in D10. |
 | refusal states | 07-second-attempt-blocked, 08-time-expired | Shown when the server refuses. |
 | protected pages when signed out | 10-sign-in-required | |
@@ -117,7 +121,7 @@ For a zero-question attempt (`Attempt.totalQuestions = 0`) the denominator is no
 
 Mobile mockups are in `design/mobile/`.
 
-### Historical result rendering rules (planned, P1)
+### Historical result rendering rules (P1; authored locally, database migration and runtime verification pending)
 
 Percentage and the unanswered count both require a recorded question-count denominator. When an attempt has no recorded denominator (`Attempt.totalQuestions IS NULL`, state `not_recorded`), the result page must:
 
@@ -141,13 +145,15 @@ The same rule applies wherever a result is rendered, including the public share 
 ## 5. Server behaviour
 
 - Put the logic in `src/server/` functions and keep route handlers thin, so tests can call the functions directly.
-- Use database time for every deadline and close check. Never the app server clock. Two database functions are used, and the distinction matters:
-  - `now()` for attempt creation (D4) and for quiz closure (`now() >= closesAt`, D8), and for any other check that reads the clock once for the whole statement.
-  - `clock_timestamp()` for the authoritative submission deadline predicate inside a transaction (D6). `now()` is frozen at the start of a transaction, so it cannot detect a deadline that passes mid-transaction; the gating `UPDATE` therefore compares `clock_timestamp() <= deadlineAt`.
+- Use database time for every deadline and close check. Never the app server clock. Three database functions are used, and the distinction matters:
+  - `now()` for single-statement reads and read-only closure flags (`now() >= closesAt`, D8), and for any other check that reads the clock once for the whole statement. It is frozen at the start of a transaction, so it is **never** used inside the attempt-creation transaction.
+  - `statement_timestamp()` for `startedAt` and `deadlineAt` inside the attempt-creation `INSERT` (D4), so both values share one instant and the timer starts after the `Quiz` row lock is acquired, not at transaction start.
+  - `clock_timestamp()` for the post-lock closure check and the closure predicate inside the attempt `INSERT` (D4, D8), and for the authoritative submission deadline predicate inside a transaction (D6). `now()` is frozen at the start of a transaction, so it cannot detect a deadline that passes mid-transaction; the gating `UPDATE` therefore compares `clock_timestamp() <= deadlineAt`.
 - Quiz data sent to the browser must never include `isCorrect`, correct option ids or `explanation` before the quiz closes. Select only the fields needed.
 - On submit, accept only option ids that belong to the quiz's own questions. Ignore any score sent by the client.
 - Scores and pass/fail are decided on the server from stored integers. No client value is trusted.
-- Attempt snapshots (D13) are written when the attempt is created, inside the same atomic `INSERT` that creates it.
+- Attempt snapshots (D13) are written when the attempt is created, inside the same atomic `INSERT` that creates it, under the `FOR SHARE` lock on the `Quiz` row (D4).
+- Attempt creation's `INSERT` carries the final closure predicate `clock_timestamp() < closesAt` on the locked `Quiz` row. The post-lock `clock_timestamp()` check is an early refusal; the `INSERT` predicate is the authoritative safeguard, because row locking cannot stop time advancing.
 - Authentication and session security must not be weakened. Existing protections stay in force: hashed session tokens, httpOnly/sameSite/secure cookie flags, database-clock expiry, and the one-attempt rule.
 - New verification tokens are stored as hashes. The raw token is never stored, logged or returned.
 - Verification-link consumption is an explicit POST Server Action; a GET must never consume a token (D14).
@@ -187,7 +193,7 @@ These are required once the corresponding phase is implemented. They are listed 
 
 **Results, snapshots and pass/fail (P1)**
 
-14. A 15-question quiz whose fixture sets a 60% pass mark: 9 correct passes and 8 correct fails. The 60% here is the configured value of that test fixture only, not a finalized product-wide pass mark. The product pass mark remains pending owner approval (PD1, section 11).
+14. A 15-question quiz whose fixture sets a 60% pass mark: 9 correct passes and 8 correct fails. The 60% is the approved product pass mark (PD1, section 11) and is configurable per quiz.
 15. `Attempt.totalQuestions` and `Attempt.passPercentage` are written when the attempt is created, and a later change to the quiz does not alter a stored attempt.
 16. `not_set`: an attempt whose `Attempt.totalQuestions` is a recorded positive integer and whose `Attempt.passPercentage` is `NULL` reports "no pass mark recorded", never passed or failed. Its score and percentage are shown; no pass/fail status is produced.
 17. `not_recorded`: an attempt whose `Attempt.totalQuestions` is `NULL` reports an unrecorded total, with no percentage, no unanswered count and no pass/fail.
@@ -195,6 +201,10 @@ These are required once the corresponding phase is implemented. They are listed 
 19. The public share card still exposes exactly five fields, and `total` may be `NULL` for a legacy attempt.
 20. `explanation` is absent from every query a student can reach before the quiz closes.
 20a. A zero-question attempt (`Attempt.totalQuestions = 0`): no percentage and no pass/fail are produced, and the recorded score remains available and is displayed as recorded.
+20b. Attempt creation waits while a content transaction holds `FOR UPDATE` on the `Quiz` row; no attempt is inserted before the lock is released; the snapshots reflect the committed question count and pass mark; and the recorded `startedAt` is not earlier than the lock-release boundary (it comes from the `INSERT`'s `statement_timestamp()`, not the transaction-start `now()`).
+20c. The `INSERT`'s own closure predicate refuses an attempt when the quiz closes while the insert is blocked, even though the post-lock early check had already passed.
+20d. Simultaneous attempts by one user still produce exactly one row, and two different users starting the same quiz concurrently both succeed (`FOR SHARE` does not serialise starts).
+20e. The database rejects `passPercentage` outside 1..100 and `totalQuestions` below 0; `NULL` stays allowed.
 
 **Email verification (P2)**
 
@@ -309,7 +319,7 @@ These are **recommendations, not approved requirements**. None of them may be tr
 
 | # | Decision | Status |
 |---|----------|--------|
-| PD1 | Pass mark: 60% for all six initial quizzes, configurable per quiz | Proposed |
+| PD1 | Pass mark: 60% for all six initial quizzes, configurable per quiz | **Approved** |
 | PD2 | Time limits: 12 minutes for General Knowledge Challenge and Mathematics and Logical Reasoning; 15 minutes for the four technical quizzes | Proposed |
 | PD3 | Open-ended availability for the six core quizzes using the `2099-12-31T23:59:59.000Z` sentinel | Proposed |
 | PD4 | Email verification policy: block sign-in until verified, 24-hour token expiry, three resends per account per hour | Proposed |
@@ -361,18 +371,19 @@ Authentication rate limiting is planned for sign-in, sign-up and verification re
 
 - Migrations are forward-only. An applied migration must never be edited.
 - Recovery uses a new forward migration.
-- No proposed schema or migration in this specification is already implemented.
+- The P1 migration `20261221090000_p1_pass_marks_snapshots_explanations` is authored locally; it has **not** been applied to any database, and database-backed and runtime verification are still pending. It is additive, atomic (`BEGIN; … COMMIT;`) and forward-only. It adds four nullable columns, three CHECK constraints and one narrowly scoped configuration `UPDATE` (60% for the two existing initial quiz slugs, only where `NULL`). It performs no historical `Attempt` backfill. PostgreSQL validates existing rows when a CHECK constraint is added, so the migration is run outside a busy window. Later migrations (P2, P3) are still proposed.
 
 **Attempt snapshots**
 
 - Snapshots are captured when the attempt is created (D13).
 - The development seed must not modify the content of an existing quiz if **any** attempt exists for that quiz, whether in progress, submitted or expired.
 - A repeat run that changes nothing must stay idempotent: it makes no write and reports the quizzes as already complete.
-- Any operation that changes quiz content must be synchronized with attempt creation, so a race between the attempt check and the content update cannot leave a student assessed against a different question set. Both sides take the same row lock on the relevant `Quiz` row:
-  - The transaction that modifies quiz content must acquire a lock on the relevant `Quiz` row **before** checking for attempts or changing questions and options.
-  - The transaction that creates an attempt must acquire the same lock on that `Quiz` row **before** capturing the question-count and pass-percentage snapshots and inserting the attempt.
-  - Both operations must use the same locking mechanism and transaction coordination, so either the content change completes before an attempt is created, or the attempt is created first and prevents the content change.
-  - This must preserve the existing one-attempt rule and the atomicity of attempt creation. Question versioning and new schema fields are out of scope for this safeguard.
+- Any operation that changes quiz content must be synchronized with attempt creation, so a race between the attempt check and the content update cannot leave a student assessed against a different question set. Both sides take the same row lock on the relevant `Quiz` row, as the first statement of their transaction:
+  - The transaction that modifies quiz content acquires `SELECT … FOR UPDATE` on the relevant `Quiz` row **before** checking for attempts or changing questions and options.
+  - The transaction that creates an attempt acquires `SELECT … FOR SHARE` on that `Quiz` row **before** the closure re-check, the snapshot reads and the attempt `INSERT`.
+  - Both operations use the same row lock on the same row, so either the content change completes before an attempt is created, or the attempt is created first and prevents the content change. Two concurrent attempt creations do not block each other.
+  - The attempt-creation `INSERT` also enforces `clock_timestamp() < closesAt`, because locking prevents concurrent changes to `closesAt` but cannot stop time advancing.
+  - This preserves the existing one-attempt rule and the atomicity of attempt creation. Question versioning and new schema fields are out of scope for this safeguard.
 
 **Production content seeding**
 

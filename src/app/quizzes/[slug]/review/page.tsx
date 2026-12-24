@@ -113,8 +113,31 @@ function CorrectAnswer({ question }: { question: ReviewQuestion }) {
 }
 
 /**
- * One question card (design/09): number, status, prompt and the two panels.
- * `total` only feeds the "Question N of M" label.
+ * The explanation for this question, shown only when one exists. The text
+ * arrives solely through `getAnswerReview`, whose SQL returns nothing unless
+ * this user's attempt is submitted and the quiz has closed.
+ */
+function Explanation({ question }: { question: ReviewQuestion }) {
+  if (question.explanation === null || question.explanation.trim().length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col gap-space-xs rounded-lg bg-surface-container-low p-space-md">
+      <span className="font-label-md text-label-md font-semibold uppercase tracking-wider text-on-surface-variant sm:font-label-sm sm:text-label-sm">
+        Explanation
+      </span>
+      <p className="break-words font-body-md text-body-md text-on-surface">
+        {question.explanation}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * One question card (design/09): number, status, prompt, the two panels and the
+ * explanation where one exists. `total` only feeds the "Question N of M" label
+ * and is the number of questions actually in this review.
  */
 function QuestionCard({ question, total }: { question: ReviewQuestion; total: number }) {
   return (
@@ -132,6 +155,8 @@ function QuestionCard({ question, total }: { question: ReviewQuestion; total: nu
         <YourAnswer question={question} />
         <CorrectAnswer question={question} />
       </div>
+
+      <Explanation question={question} />
     </article>
   );
 }
@@ -174,7 +199,7 @@ function AvailableReview({
               <div className="flex flex-wrap items-center gap-space-sm pt-space-xs">
                 <div className="flex items-center gap-space-xs rounded-lg bg-surface-container px-space-md py-space-xs">
                   <span className="font-label-md text-label-md text-on-surface">
-                    {review.total} Questions Total
+                    {review.questionCount} Questions Total
                   </span>
                 </div>
               </div>
@@ -188,16 +213,27 @@ function AvailableReview({
                 <span className="font-display-lg text-display-lg font-bold tracking-tight tabular-nums text-on-surface">
                   {review.score}
                 </span>
-                <span className="font-headline-md text-headline-md font-medium text-on-surface-variant">
-                  / {review.total}
-                </span>
+                {review.total !== null ? (
+                  <span className="font-headline-md text-headline-md font-medium text-on-surface-variant">
+                    / {review.total}
+                  </span>
+                ) : null}
               </div>
+              {review.total === null ? (
+                <span className="font-label-md text-label-md text-on-surface-variant sm:font-label-sm sm:text-label-sm">
+                  Recorded question total not available
+                </span>
+              ) : null}
             </div>
           </section>
 
           <div className="flex flex-col gap-space-lg">
             {review.questions.map((question) => (
-              <QuestionCard key={question.number} question={question} total={review.total} />
+              <QuestionCard
+                key={question.number}
+                question={question}
+                total={review.questionCount}
+              />
             ))}
           </div>
 

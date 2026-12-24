@@ -9,7 +9,7 @@ attempt, the server alone calculates the score, correct answers stay hidden unti
 the quiz closes, and a finished result can be shared through a public link that
 opens without signing in.
 
-- **Live demo:** `<add the live deployment address here>` — placeholder, not yet deployed
+- **Live demo (Production):** https://exam-arena-lime.vercel.app — the Vercel deployment, which is managed outside this repository. It does not include the local P1 changes in this working tree, which are uncommitted and not deployed.
 - **Demo video:** `<add the demo video link here>` — placeholder, not yet recorded
 
 ## 2. Core journey and screens
@@ -48,13 +48,13 @@ the table.
 | **R1** Fixed number of questions and a time limit | Seed sets 10 questions per quiz and `timeLimitSeconds` 900 / 720 (`prisma/seed.ts`, SPEC D1/D2). `src/server/attempts.ts` `insertAttempt`: `deadlineAt = now() + "Quiz"."timeLimitSeconds" * interval '1 second'`; `getExamData` returns `secondsRemaining`. `src/server/quizzes.ts` `QUIZ_COLUMNS`, `formatTimeLimit`. `scripts/db-check.ts` checks 10 questions per quiz | `tests/attempts.test.ts` — `deadlineAt minus startedAt equals the quiz time limit, compared in PostgreSQL` | Lobby card "10 questions" and "15 min time limit"; overview "Total Scope 10 Questions", "Time Duration 15 min limit"; countdown on the attempt screen | **GAP:** the fixed 10-question count is supported only by seed data and the manual `npm.cmd run db:check` script; there is no database constraint and no automated test for it. The time limit is enforced and tested |
 | **R2** One attempt per person per quiz | `prisma/schema.prisma` `Attempt @@unique([userId, quizId])`; migration `prisma/migrations/20261128120907_init/migration.sql` line 105 `CREATE UNIQUE INDEX "Attempt_userId_quizId_key"`. `attempts.ts` `insertAttempt` `ON CONFLICT ("userId","quizId") DO NOTHING`; `startAttempt` returns `already_used` for a submitted or expired attempt; `src/server/attempt-actions.ts` `startQuiz` | `tests/attempts.test.ts` — `a second start after a submitted attempt is refused and only one row exists`; `a second start after the deadline passed is refused and still leaves one row`; `five simultaneous starts create exactly one attempt`. `tests/refusals.test.ts` — `a second attempt is refused with a clear sentence` | Start, submit, return to the overview: the button is "View Result"; opening `/quizzes/<slug>/attempt` shows screen 07 | No |
 | **R3** Answers sent after time is up are refused | `src/server/submissions.ts` `submitAttempt`: pre-check `findAttemptContext` (`clock_timestamp() > "Attempt"."deadlineAt" AS "deadlinePassed"`) returns `deadline_passed`; the authoritative `UPDATE` requires `a."submittedAt" IS NULL AND clock_timestamp() <= a."deadlineAt"`; no grace period; `submit-actions.ts` maps `deadline_passed` | `tests/submissions.test.ts` — `a late submit is refused, stores nothing, and keeps the attempt used`. `tests/refusals.test.ts` — `a late submit is refused with a clear sentence` | Let the timer run out (the client submits 8 seconds early) or submit after the deadline: screen 08 Time expired | No |
-| **R4** Score worked out on the server, never trusted from the browser | `submissions.ts` `buildScoreExpression` inside the `UPDATE` (`COUNT(DISTINCT q."id")`, `o."isCorrect" = true`, tuple `IN`); `validateAnswers` and the zod `answerItemSchema` strip unknown keys; no client score is read; `submitQuiz` returns only status and slug; the result page reads the stored score with `getAttemptResult` | `tests/submissions.test.ts` — `a valid submit stores the server-computed score and the answers`; `client-supplied score fields are stripped and cannot change the score`; `an object envelope instead of an array is rejected and stores nothing`; `two simultaneous submits: exactly one is accepted and the score is stored once` | Result page "Server-Calculated Score"; share card "Verified server score" | No |
-| **R5** Correct answers stay hidden until the quiz closes | `src/server/answer-review.ts` `getAnswerReview`: `AND now() >= qz."closesAt"` (line 120). No other query selects `isCorrect` except the score expression in `submissions.ts`. `getExamData` and `quizzes.ts` select explicit fields only. The result page shows "Review answers" only when `isClosed` | `tests/answer-review.test.ts` — `before the quiz closes the review is not_available with only a status key`; `after closeQuiz the review is available with the stored score and the answer key`; `reopening the quiz makes the review unavailable again`. `tests/submissions.test.ts` — `no returned object exposes correctness information`. `tests/results.test.ts` — `no result object exposes correctness information`. `tests/refusals.test.ts` — `the answer review is refused before the quiz closes with a clear sentence` | On an open quiz there is no Review button and `/quizzes/<slug>/review` shows the notice; `npm.cmd run quiz:close -- <slug>` makes the review available; `quiz:reopen` makes it unavailable again | No |
+| **R4** Score worked out on the server, never trusted from the browser | `submissions.ts` `buildScoreExpression` inside the `UPDATE` (`COUNT(DISTINCT q."id")`, `o."isCorrect" = true`, tuple `IN`); `validateAnswers` and the zod `answerItemSchema` strip unknown keys; no client score is read; `submitQuiz` returns only status and slug; the result page reads the stored score with `getAttemptResult` | `tests/submissions.test.ts` — `a valid submit stores the server-computed score and the answers`; `client-supplied score fields are stripped and cannot change the score`; `an object envelope instead of an array is rejected and stores nothing`; `two simultaneous submits: exactly one is accepted and the score is stored once` | Result page "Server-Calculated Score"; share card "Verified server score". **P1 (authored locally; database migration not applied, tests not yet run, not deployed):** `Attempt.totalQuestions` and `Attempt.passPercentage` are snapshotted at attempt creation under a `FOR SHARE` lock on the `Quiz` row; `src/server/results.ts` `evaluateResult` derives percentage, incorrect, unanswered and pass/fail from those stored integers with exact integer arithmetic (no rounded display value decides the outcome), and `getAttemptResult` returns stored facts only. **P1 tests (authored locally, not yet run):** `tests/results-format.test.ts` (60% on 15 questions: 9 passes, 8 fails; floored percentage; `not_recorded`, `not_set`, `not_applicable`); `tests/results.test.ts` — `a 15-question quiz with a 60% pass mark: 9 correct passes and 8 correct fails`; `both snapshots are written at attempt creation and a later quiz change does not alter them`; `a zero-question attempt produces no percentage and no pass/fail, and keeps its score` | No |
+| **R5** Correct answers stay hidden until the quiz closes | `src/server/answer-review.ts` `getAnswerReview`: `AND now() >= qz."closesAt"` (line 120). No other query selects `isCorrect` except the score expression in `submissions.ts`. `getExamData` and `quizzes.ts` select explicit fields only. The result page shows "Review answers" only when `isClosed` | `tests/answer-review.test.ts` — `before the quiz closes the review is not_available with only a status key`; `after closeQuiz the review is available with the stored score and the answer key`; `reopening the quiz makes the review unavailable again`. `tests/submissions.test.ts` — `no returned object exposes correctness information`. `tests/results.test.ts` — `no result object exposes correctness information`. `tests/refusals.test.ts` — `the answer review is refused before the quiz closes with a clear sentence` | On an open quiz there is no Review button and `/quizzes/<slug>/review` shows the notice; `npm.cmd run quiz:close -- <slug>` makes the review available; `quiz:reopen` makes it unavailable again | No. **P1 (authored locally; database migration not applied, tests not yet run, not deployed):** `q."explanation"` is selected only by the authorized `getAnswerReview` query; `tests/explanation-gating.test.ts` guards that no other module, page or component mentions it, and `tests/answer-review.test.ts` proves no explanation reaches the caller before close |
 | **R6** The share card link opens for someone who is not signed in | `src/app/r/[token]/page.tsx` never calls `getCurrentUser`, `cookies()` or `headers()`; `src/server/shared-results.ts` `getSharedResult` binds the token as a parameter, requires `submittedAt IS NOT NULL` and returns five fields only; `isValidShareToken` rejects malformed tokens before any query | `tests/shared-results.test.ts` — `getSharedResult returns the five public fields after a valid submit`; `the shared result exposes exactly five keys and no identifier or content`; `no key in the shared result mentions correctness, email, answers or an id`; `an unknown but well-formed token returns null`; `malformed tokens return null and are rejected before any database access`; `a token returns the display name of its own user, and an in-progress attempt has none`; `isValidShareToken accepts a generated token and rejects the malformed inputs` | Open `/r/<token>` in a private window | **GAP:** the anonymous data is tested and the route is session-free by code inspection, but no automated route test opens it with no session |
-| **Rule that can break** — a second attempt or a late submit | The unique index on `("userId", "quizId")`; the atomic start `INSERT … SELECT … WHERE now() < "Quiz"."closesAt" ON CONFLICT ("userId","quizId") DO NOTHING` (`attempts.ts`); the atomic submit gate `UPDATE "Attempt" … WHERE a."submittedAt" IS NULL AND clock_timestamp() <= a."deadlineAt"` inside `prisma.$transaction` (`submissions.ts`) | `tests/attempts.test.ts` — `a second start after a submitted attempt is refused and only one row exists`; `five simultaneous starts create exactly one attempt`; `a second start after the deadline passed is refused and still leaves one row`. `tests/submissions.test.ts` — `a late submit is refused, stores nothing, and keeps the attempt used`; `two simultaneous submits: exactly one is accepted and the score is stored once`. `tests/refusals.test.ts` — `a second attempt is refused with a clear sentence`; `a late submit is refused with a clear sentence` | Screens 07 and 08 | No |
+| **Rule that can break** — a second attempt or a late submit | The unique index on `("userId", "quizId")`; the atomic start `INSERT … SELECT … FROM "Quiz" … WHERE … AND clock_timestamp() < q."closesAt" ON CONFLICT ("userId","quizId") DO NOTHING` (`attempts.ts`, under a `FOR SHARE` lock taken before the snapshot reads); the atomic submit gate `UPDATE "Attempt" … WHERE a."submittedAt" IS NULL AND clock_timestamp() <= a."deadlineAt"` inside `prisma.$transaction` (`submissions.ts`) | `tests/attempts.test.ts` — `a second start after a submitted attempt is refused and only one row exists`; `five simultaneous starts create exactly one attempt`; `a second start after the deadline passed is refused and still leaves one row`. `tests/submissions.test.ts` — `a late submit is refused, stores nothing, and keeps the attempt used`; `two simultaneous submits: exactly one is accepted and the score is stored once`. `tests/refusals.test.ts` — `a second attempt is refused with a clear sentence`; `a late submit is refused with a clear sentence` | Screens 07 and 08 | No |
 | **Done when** — a test shows a second attempt and a late submit are both refused with a clear sentence | The sentences come from one module, `src/server/refusals.ts`, used by the two refusal screens and the overview notice | `tests/refusals.test.ts` — `a second attempt is refused with a clear sentence`; `a late submit is refused with a clear sentence`; `every refusal sentence is a complete sentence without identifiers` | Screens 07 and 08 show the sentences | No (closed by the refusal tests) |
 | **Done when** — the share card opens in a private window | Same as R6 | None: no browser test framework is installed | Open `/r/<token>` in a private window | **GAP:** manual check only |
-| **Done when** — live address works; README lists the demo accounts and how to run the tests | Deployment is not part of this repository. This README lists the demo accounts (section 8) and how to run the tests (section 7) | None (documentation) | Visit the deployment; read this README | **GAP:** a working live address has not yet been supplied or verified; the placeholders at the top are still empty |
+| **Done when** — live address works; README lists the demo accounts and how to run the tests | Deployment is not part of this repository. The Production site is https://exam-arena-lime.vercel.app (section 10); this README lists the demo accounts (section 8) and how to run the tests (section 7) | None (documentation) | Visit the Production deployment; read this README | **GAP:** the Production address is recorded above, but the live-address check has not been re-verified from this repository, and the demo video is still missing. The local P1 changes are not deployed |
 | **Done when** — 3 to 4 minute demo video | Not a repository artifact | None | The "Demo video" placeholder at the top | **GAP:** external deliverable, not yet recorded |
 
 Remaining gaps, unchanged by the refusal work:
@@ -65,7 +65,7 @@ Remaining gaps, unchanged by the refusal work:
    Actions (`attempt-actions.ts`, `submit-actions.ts`) and the pages show the
    sign-in screen, but no automated test covers the Server Actions.
 4. Done when 2: the private-window share check is manual.
-5. Done when 3: the live address is not yet available.
+5. Done when 3: the Production address is https://exam-arena-lime.vercel.app (section 10); the live-address check has not been re-verified from this repository.
 6. Done when 4: the demo video is not yet recorded.
 
 ## 4. How the rule that can break is protected
@@ -191,6 +191,21 @@ Prisma Client is generated automatically by the `postinstall` script. Every Pris
 command needs `--config prisma7.config.ts` (or `prisma7.test.config.ts` for the test
 database); the npm scripts above already include it.
 
+**P1 migration (authored locally; not yet applied to any database).** The additive P1
+migration (`prisma/migrations/20261221090000_p1_pass_marks_snapshots_explanations`) has
+been authored in this working tree but has **not** been applied to any database: the
+Development, Test and Production databases are unchanged by it. When the owner
+authorises the migration, the intended command is
+`npx prisma migrate deploy --config prisma7.config.ts` (with the test and production
+configs for those databases) rather than the generic `db:migrate` command, which is
+unchanged. It is atomic (`BEGIN; … COMMIT;`), adds four nullable columns and three
+CHECK constraints, and sets `passPercentage = 60` for the two existing initial quiz
+slugs only where the value is `NULL`. No historical `Attempt` row is backfilled.
+PostgreSQL validates existing rows when a CHECK constraint is added, so run it outside
+a busy window. Before running it, verify the migration history and the actual schema
+read-only, and stop on any unexpected state. Database-backed tests and runtime
+verification of P1 are still pending.
+
 ## 7. Tests
 
 Run the suite with:
@@ -221,9 +236,20 @@ npm.cmd test
 - Tests do not run migrations and do not seed the database.
 - Test files run one at a time (`fileParallelism: false`) and in isolation
   (`isolate: true`) because they share one test database.
-- Test files: `answer-review`, `attempts`, `contrast`, `env-guard`, `health`,
-  `quiz-admin`, `quiz-format`, `quizzes`, `refusals`, `results`, `results-format`,
-  `security-headers`, `shared-results`, `submissions` (all under `tests/`).
+- Test files: `answer-review`, `attempts`, `contrast`, `env-guard`, `explanation-gating`,
+  `health`, `quiz-admin`, `quiz-format`, `quizzes`, `refusals`, `results`,
+  `results-format`, `security-headers`, `shared-results`, `submissions` (all under
+  `tests/`).
+- **P1 test additions (authored locally; not yet run against a database, not committed,
+  not deployed):** the pure `evaluateResult` cases (in `results-format`), snapshot and
+  historical-state database tests (`results`), legacy-`total` share-card tests
+  (`shared-results`), explanation and `questionCount` review tests (`answer-review`),
+  the source-level explanation guard (`explanation-gating`), and the locking, timestamp
+  and final-closure-gate concurrency tests (`attempts`). The concurrency tests are
+  event-driven: they use `pg_stat_activity` together with PostgreSQL's
+  `pg_blocking_pids()` to verify that the competing session is blocked by the specific
+  lock-holding transaction, and they poll the database clock for the deadline
+  condition. They do not use fixed sleeps.
 - `security-headers` reads `next.config.ts` only (no database, no server): it checks
   the configured header names and values and the share-card override order.
 
@@ -290,8 +316,10 @@ Demo flow: take the quiz, run `quiz:close`, open the answer review, then run
 
 ## 10. Deployment
 
-Nothing has been deployed from this repository yet, and no deployment address has
-been verified. The notes below describe the intended setup.
+The Production site is **https://exam-arena-lime.vercel.app**. Vercel deployment is
+managed outside this repository, so nothing in this working tree is deployed by these
+notes. The local P1 changes are uncommitted and are **not** part of the Production
+deployment. The notes below describe the intended setup.
 
 - **Vercel** hosts the Next.js app. Node is pinned to `24.x` in `package.json`
   (`engines.node`) so the build uses the runtime the project was built and tested
@@ -312,8 +340,8 @@ been verified. The notes below describe the intended setup.
   path `/api/health`, schedule `0 6 * * *` (once a day, which fits Vercel Hobby).
   `/api/health` runs `SELECT count(*)::int AS "quizCount" FROM "Quiz"` at request
   time and returns only `{ "ok": true }` (200) or `{ "ok": false }` (503), with
-  `Cache-Control: no-store`. **This is intended configuration only:** the cron is
-  not registered or verified because nothing has been deployed. Vercel currently
+  `Cache-Control: no-store`. **This is intended configuration only:** the cron has
+  not been verified from this repository. Vercel currently
   treats Cron Jobs as a legacy feature and points new scheduled work towards Vercel
   Schedules; confirm which scheduling mechanism is available on the plan before
   relying on this entry in production. The `vercel.json` file was kept as specified
@@ -386,6 +414,15 @@ been verified. The notes below describe the intended setup.
   Next.js guide states that Partial Prerendering is incompatible with nonce-based CSP;
   this app has `cacheComponents: true` and `partialPrefetching: true` enabled. It
   therefore needs separate preview testing and was not added in this phase.
+- **P1 result limitations (P1 is authored locally only: the migration is not applied to
+  any database, the database-backed tests have not been run, and the changes are
+  uncommitted and undeployed).** Historical attempts created before the P1 migration have
+  no recorded `totalQuestions` or `passPercentage`; they render as `not_recorded` (score
+  alone, no percentage, no unanswered count, no pass/fail) and are never backfilled.
+  `Question.explanation` is `NULL` for every existing question until the P3 catalogue
+  supplies explanations, so the review shows no explanation panel yet. The pass mark is
+  60% for the six initial quizzes and is configurable per quiz; a quiz with no pass mark
+  renders as `not_set`.
 - No email verification.
 - No password reset.
 - Stretch items S1 (detect and log tab switching) and S2 (a score card image people
@@ -455,7 +492,8 @@ been verified. The notes below describe the intended setup.
 - Free Supabase projects can pause after a period of inactivity (see section 10).
 - The gaps listed under section 3: no automated test for the fixed 10-question
   count, no automated route test for the private-window share card, no automated
-  test for signed-out start and submit, and no live address or demo video yet.
+  test for signed-out start and submit, and no demo video yet. The Production address
+  is https://exam-arena-lime.vercel.app; the local P1 changes are not deployed.
 
 ## Design tokens
 

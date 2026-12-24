@@ -227,7 +227,7 @@ test("refusalFor returns null for non-refusal results", () => {
   expect(
     refusalFor({
       status: "available",
-      review: { title: "Fixture Quiz", score: 0, total: 0, questions: [] },
+      review: { title: "Fixture Quiz", score: 0, total: 0, questionCount: 0, questions: [] },
     }),
   ).toBeNull();
 });
